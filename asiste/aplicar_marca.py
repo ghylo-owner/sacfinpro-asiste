@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""SacfinPro Asiste: aplica la marca y el servidor propio sobre el código de RustDesk.
+
+Idempotente: cada cambio se reconoce como «pendiente», «ya aplicado» o «drift»
+(el texto original ya no existe y el nuevo tampoco: el código de RustDesk cambió
+y hay que revisar este script). En drift se detiene con error.
+
+Uso (desde la raíz del repositorio):  python3 asiste/aplicar_marca.py
+"""
+import os
+import shutil
+import sys
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+APP = "SacfinProAsiste"          # sin espacios: Windows lo usa en «sc create»
+SERVIDOR = "179.236.225.18"       # servidor propio (hbbs/hbbr) en el VPS
+LLAVE = "lWJX7LpPqUsczyyhvRa7sqrdWMR+yRDHZkNzldA73rk="
+FUENTE = "https://github.com/ghylo-owner/sacfinpro-asiste"
+AZUL = "005FA4"
+
+TEXTOS = [
+    ("libs/hbb_common/src/config.rs",
+     'RwLock::new("RustDesk".to_owned())', f'RwLock::new("{APP}".to_owned())'),
+    ("libs/hbb_common/src/config.rs",
+     'RwLock::new("com.carriez".to_owned())', 'RwLock::new("com.sacfinpro".to_owned())'),
+    ("libs/hbb_common/src/config.rs",
+     '&["rs-ny.rustdesk.com"]', f'&["{SERVIDOR}"]'),
+    ("libs/hbb_common/src/config.rs",
+     '"OeVuKk5nlHiXp+APNn0Y3pC1Iwpwn44JGqrQCsWqmBw="', f'"{LLAVE}"'),
+    ("flutter/windows/runner/main.cpp",
+     'std::wstring app_name = L"RustDesk";', f'std::wstring app_name = L"{APP}";'),
+    ("flutter/windows/runner/Runner.rc",
+     'VALUE "CompanyName", "Purslane Tech Pte. Ltd."', 'VALUE "CompanyName", "SacfinPro"'),
+    ("flutter/windows/runner/Runner.rc",
+     'VALUE "FileDescription", "RustDesk Remote Desktop"', 'VALUE "FileDescription", "SacfinPro Asiste - soporte remoto"'),
+    ("flutter/windows/runner/Runner.rc",
+     'VALUE "LegalCopyright", "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."',
+     'VALUE "LegalCopyright", "SacfinPro Asiste, basado en RustDesk (c) Purslane Tech Pte. Ltd., licencia AGPL-3.0"'),
+    ("flutter/windows/runner/Runner.rc",
+     'VALUE "ProductName", "RustDesk"', 'VALUE "ProductName", "SacfinPro Asiste"'),
+    ("flutter/lib/common.dart",
+     'static const Color accent = Color(0xFF0071FF);', f'static const Color accent = Color(0xFF{AZUL});'),
+    ("flutter/lib/common.dart",
+     'static const Color accent50 = Color(0x770071FF);', f'static const Color accent50 = Color(0x77{AZUL});'),
+    ("flutter/lib/common.dart",
+     'static const Color accent80 = Color(0xAA0071FF);', f'static const Color accent80 = Color(0xAA{AZUL});'),
+    ("flutter/lib/desktop/pages/desktop_setting_page.dart",
+     "decoration: const BoxDecoration(color: Color(0xFF2c8cff)),",
+     f"decoration: const BoxDecoration(color: Color(0xFF{AZUL})),"),
+    ("flutter/lib/desktop/pages/desktop_setting_page.dart",
+     "'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\\n$license',",
+     "'SacfinPro Asiste se basa en RustDesk.\\nCopyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\\n$license\\nCódigo fuente: "
+     + FUENTE + "',"),
+    ("flutter/lib/desktop/pages/desktop_setting_page.dart",
+     "launchUrlString('https://rustdesk.com');", f"launchUrlString('{FUENTE}');"),
+]
+
+ARCHIVOS = [
+    ("asiste/marca/icon.png", "res/icon.png"),
+    ("asiste/marca/icon.png", "res/mac-icon.png"),
+    ("asiste/marca/32x32.png", "res/32x32.png"),
+    ("asiste/marca/64x64.png", "res/64x64.png"),
+    ("asiste/marca/128x128.png", "res/128x128.png"),
+    ("asiste/marca/256x256.png", "res/128x128@2x.png"),
+    ("asiste/marca/icon.ico", "res/icon.ico"),
+    ("asiste/marca/tray-icon.ico", "res/tray-icon.ico"),
+    ("asiste/marca/icon.ico", "flutter/windows/runner/resources/app_icon.ico"),
+    ("asiste/marca/icon256.png", "flutter/assets/icon.png"),
+    ("asiste/marca/logo.png", "flutter/assets/logo.png"),
+]
+
+
+def main():
+    pendientes = aplicados = 0
+    errores = []
+    for ruta, viejo, nuevo in TEXTOS:
+        p = os.path.join(RAIZ, ruta)
+        with open(p, encoding="utf-8") as f:
+            txt = f.read()
+        if nuevo in txt and viejo not in txt:
+            aplicados += 1
+            continue
+        n = txt.count(viejo)
+        if n != 1:
+            errores.append(f"DRIFT {ruta}: se esperaba 1 vez «{viejo[:60]}», hay {n}")
+            continue
+        with open(p, "w", encoding="utf-8", newline="") as f:
+            f.write(txt.replace(viejo, nuevo))
+        pendientes += 1
+        print(f"aplicado  {ruta}: {viejo[:50]}")
+    for origen, destino in ARCHIVOS:
+        o, d = os.path.join(RAIZ, origen), os.path.join(RAIZ, destino)
+        if os.path.exists(d) and open(o, "rb").read() == open(d, "rb").read():
+            aplicados += 1
+            continue
+        shutil.copyfile(o, d)
+        pendientes += 1
+        print(f"copiado   {destino}")
+    for e in errores:
+        print(e)
+    print(f"resumen: {pendientes} aplicados ahora, {aplicados} ya estaban, {len(errores)} drift")
+    return 1 if errores else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
