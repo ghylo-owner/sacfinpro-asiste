@@ -22,6 +22,8 @@ import '../../models/file_model.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
 import '../../asiste/asiste_ui.dart';
+import '../../asiste/asiste_portada_vista.dart';
+import '../../asiste/asiste_sesion_vista.dart';
 
 /// Set only by this window's own close control, and only once the user has confirmed. Any other
 /// way the window can go - a session logout closing every window, the window manager, a native
@@ -67,7 +69,9 @@ class _DesktopServerPageState extends State<DesktopServerPage>
     // Other platforms keep the old behaviour exactly: the ambiguity this guards against is a
     // Linux session logout, which closes every window in the session.
     final byOperator = _cmClosedByOperator || !isLinux;
-    Future.wait([gFFI.serverModel.closeAll(byOperator: byOperator), gFFI.close()]).then((_) {
+    Future.wait(
+            [gFFI.serverModel.closeAll(byOperator: byOperator), gFFI.close()])
+        .then((_) {
       if (isMacOS) {
         RdPlatformChannel.instance.terminate();
       } else {
@@ -369,25 +373,25 @@ Widget buildConnectionCard(Client client) {
       key: ValueKey(client.id),
       children: [
         _CmHeader(client: client),
-        client.type_() == ClientType.file ||
-                client.type_() == ClientType.portForward ||
-                client.type_() == ClientType.terminal ||
-                client.disconnected
-            ? Offstage()
-            : (!client.authorized && client.type_() == ClientType.remote)
-                ? AsistePermisos(
-                    client: client,
-                    canModify: bind.mainGetBuildinOption(
-                            key: kOptionEnablePermChangeInAcceptWindow) !=
-                        'N',
-                    alPulsar: (cb) => checkClickTime(client.id, cb))
-                : _PrivilegeBoard(client: client),
         Expanded(
-          child: Align(
-            alignment: Alignment.bottomCenter,
-            child: _CmControlPanel(client: client),
-          ),
-        )
+          child: client.type_() == ClientType.file ||
+                  client.type_() == ClientType.portForward ||
+                  client.type_() == ClientType.terminal ||
+                  client.disconnected
+              ? const SizedBox.shrink()
+              : (!client.authorized && client.type_() == ClientType.remote)
+                  ? SingleChildScrollView(
+                      child: AsistePermisos(
+                          client: client,
+                          canModify: bind.mainGetBuildinOption(
+                                  key: kOptionEnablePermChangeInAcceptWindow) !=
+                              'N',
+                          alPulsar: (cb) => checkClickTime(client.id, cb)))
+                  : Align(
+                      alignment: Alignment.topCenter,
+                      child: _PrivilegeBoard(client: client)),
+        ),
+        _CmControlPanel(client: client),
       ],
     ).paddingSymmetric(vertical: 4.0, horizontal: 8.0),
   );
@@ -475,134 +479,51 @@ class _CmHeaderState extends State<_CmHeader>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10.0),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [
-            Color(0xff3f9a2c),
-            Color(0xff005fa4),
-          ],
-        ),
-      ),
-      margin: EdgeInsets.symmetric(horizontal: 5.0, vertical: 10.0),
-      padding: EdgeInsets.only(
-        top: 10.0,
-        bottom: 10.0,
-        left: 10.0,
-        right: 5.0,
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildClientAvatar().marginOnly(right: 10.0),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                FittedBox(
-                    child: Text(
-                  client.name,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 20,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  maxLines: 1,
-                )),
-                FittedBox(
-                  child: Text(
-                    "(${client.peerId})",
-                    style: TextStyle(color: Colors.white, fontSize: 14),
-                  ),
-                ),
-                if (client.type_() == ClientType.terminal)
-                  FittedBox(
-                    child: Text(
-                      translate("Terminal"),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ),
-                if (client.type_() == ClientType.file)
-                  FittedBox(
-                    child: Text(
-                      translate("Transfer file"),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ),
-                if (client.type_() == ClientType.camera)
-                  FittedBox(
-                    child: Text(
-                      translate("View camera"),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ),
-                if (client.portForward.isNotEmpty)
-                  FittedBox(
-                    child: Text(
-                      "Port Forward: ${client.portForward}",
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ),
-                SizedBox(height: 10.0),
-                FittedBox(
-                    child: Row(
-                  children: [
-                    Text(
-                      client.authorized
-                          ? client.disconnected
-                              ? translate("Disconnected")
-                              : translate("Connected")
-                          : "quiere conectarse a su equipo",
-                      style: TextStyle(color: Colors.white),
-                    ).marginOnly(right: 8.0),
-                    if (_pideAprobacion)
-                      Obx(
-                        () => Text(
-                          "(se rechaza sola en ${max(0, kAsisteSegundosAprobacion - _espera.value)} s)",
-                          style: TextStyle(color: Colors.white70),
-                        ),
-                      ),
-                    if (client.authorized)
-                      Obx(
-                        () => Text(
-                          formatDurationToTime(
-                            Duration(seconds: _time.value),
-                          ),
-                          style: TextStyle(color: Colors.white),
-                        ),
-                      )
-                  ],
-                ))
-              ],
-            ),
-          ),
-          Offstage(
-            offstage: !client.authorized ||
-                (client.type_() != ClientType.remote &&
-                    client.type_() != ClientType.file &&
-                    client.type_() != ClientType.camera),
-            child: IconButton(
-              onPressed: () => checkClickTime(client.id, () {
-                if (client.type_() == ClientType.file) {
-                  gFFI.chatModel.toggleCMFilePage();
-                } else {
-                  gFFI.chatModel
-                      .toggleCMChatPage(MessageKey(client.peerId, client.id));
-                }
-              }),
-              icon: SvgPicture.asset(client.type_() == ClientType.file
-                  ? 'assets/file_transfer.svg'
-                  : 'assets/chat2.svg'),
-              splashRadius: kDesktopIconButtonSplashRadius,
-            ),
-          )
-        ],
-      ),
+    String? detalle;
+    if (client.type_() == ClientType.terminal) detalle = 'Terminal';
+    if (client.type_() == ClientType.file)
+      detalle = 'Transferencia de archivos';
+    if (client.type_() == ClientType.camera) detalle = 'Ver la cámara';
+    if (client.portForward.isNotEmpty) {
+      detalle = 'Reenvío de puerto: ${client.portForward}';
+    }
+    final conAccion = client.authorized &&
+        (client.type_() == ClientType.remote ||
+            client.type_() == ClientType.file ||
+            client.type_() == ClientType.camera);
+    return AsisteCabeceraSesion(
+      nombre: client.name,
+      codigo: asisteAgruparCodigo(client.peerId),
+      conectado: client.authorized && !client.disconnected,
+      estado: client.authorized
+          ? client.disconnected
+              ? 'Desconectado'
+              : 'Conectado'
+          : 'Quiere conectarse a su equipo',
+      detalle: detalle,
+      tiempo: client.authorized
+          ? Obx(
+              () => Text(formatDurationToTime(Duration(seconds: _time.value))))
+          : null,
+      cuentaRegresiva: _pideAprobacion
+          ? Obx(() =>
+              Text('${max(0, kAsisteSegundosAprobacion - _espera.value)} s'))
+          : null,
+      iconoAccion: conAccion
+          ? (client.type_() == ClientType.file
+              ? Icons.folder_open_rounded
+              : Icons.chat_bubble_rounded)
+          : null,
+      textoAccion: client.type_() == ClientType.file
+          ? 'Ver archivos copiados'
+          : 'Escribir al técnico',
+      alAccion: () => checkClickTime(client.id, () {
+        if (client.type_() == ClientType.file) {
+          gFFI.chatModel.toggleCMFilePage();
+        } else {
+          gFFI.chatModel.toggleCMChatPage(MessageKey(client.peerId, client.id));
+        }
+      }),
     );
   }
 
@@ -651,242 +572,92 @@ class _PrivilegeBoard extends StatefulWidget {
 
 class _PrivilegeBoardState extends State<_PrivilegeBoard> {
   late final client = widget.client;
-  Widget buildPermissionIcon(bool enabled, IconData iconData,
-      Function(bool)? onTap, String tooltipText,
-      {required bool canModify}) {
-    return Tooltip(
-      message: "$tooltipText: ${enabled ? "ON" : "OFF"}",
-      waitDuration: Duration.zero,
-      child: Container(
-        decoration: BoxDecoration(
-          color: enabled
-              ? (canModify ? MyTheme.accent : MyTheme.accent.withOpacity(0.6))
-              : Colors.grey[700],
-          borderRadius: BorderRadius.circular(10.0),
-        ),
-        padding: EdgeInsets.all(8.0),
-        child: InkWell(
-          onTap: canModify
-              ? () =>
-                  checkClickTime(widget.client.id, () => onTap?.call(!enabled))
-              : null,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              Expanded(
-                child: Icon(
-                  iconData,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+
+  AsistePermiso _permiso(String nombre, IconData icono, String texto,
+      String ayuda, bool activo, void Function(bool) guardar) {
+    return AsistePermiso(
+      icono: icono,
+      texto: texto,
+      ayuda: ayuda,
+      activo: activo,
+      alCambiar: (v) => checkClickTime(client.id, () {
+        bind.cmSwitchPermission(connId: client.id, name: nombre, enabled: v);
+        setState(() => guardar(v));
+      }),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final crossAxisCount = 4;
-    final spacing = 10.0;
     final canModifyPermission =
         bind.mainGetBuildinOption(key: kOptionEnablePermChangeInAcceptWindow) !=
             'N';
-    return Container(
-      width: double.infinity,
-      height: 160.0,
-      margin: EdgeInsets.all(5.0),
-      padding: EdgeInsets.all(5.0),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10.0),
-        color: Theme.of(context).colorScheme.background,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.2),
-            spreadRadius: 1,
-            blurRadius: 1,
-            offset: Offset(0, 1.5),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Text(
-            translate("Permissions"),
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-            textAlign: TextAlign.center,
-          ).marginOnly(left: 4.0, bottom: 8.0),
-          Expanded(
-            child: GridView.count(
-              crossAxisCount: crossAxisCount,
-              padding: EdgeInsets.symmetric(horizontal: spacing),
-              mainAxisSpacing: spacing,
-              crossAxisSpacing: spacing,
-              children: client.type_() == ClientType.camera
-                  ? [
-                      buildPermissionIcon(
-                        client.audio,
-                        Icons.volume_up_rounded,
-                        (enabled) {
-                          bind.cmSwitchPermission(
-                              connId: client.id,
-                              name: "audio",
-                              enabled: enabled);
-                          setState(() {
-                            client.audio = enabled;
-                          });
-                        },
-                        translate('Enable audio'),
-                        canModify: canModifyPermission,
-                      ),
-                      buildPermissionIcon(
-                        client.recording,
-                        Icons.videocam_rounded,
-                        (enabled) {
-                          bind.cmSwitchPermission(
-                              connId: client.id,
-                              name: "recording",
-                              enabled: enabled);
-                          setState(() {
-                            client.recording = enabled;
-                          });
-                        },
-                        translate('Enable recording session'),
-                        canModify: canModifyPermission,
-                      ),
-                    ]
-                  : [
-                      buildPermissionIcon(
-                        client.keyboard,
-                        Icons.keyboard,
-                        (enabled) {
-                          bind.cmSwitchPermission(
-                              connId: client.id,
-                              name: "keyboard",
-                              enabled: enabled);
-                          setState(() {
-                            client.keyboard = enabled;
-                          });
-                        },
-                        translate('Enable keyboard/mouse'),
-                        canModify: canModifyPermission,
-                      ),
-                      buildPermissionIcon(
-                        client.clipboard,
-                        Icons.assignment_rounded,
-                        (enabled) {
-                          bind.cmSwitchPermission(
-                              connId: client.id,
-                              name: "clipboard",
-                              enabled: enabled);
-                          setState(() {
-                            client.clipboard = enabled;
-                          });
-                        },
-                        translate('Enable clipboard'),
-                        canModify: canModifyPermission,
-                      ),
-                      buildPermissionIcon(
-                        client.audio,
-                        Icons.volume_up_rounded,
-                        (enabled) {
-                          bind.cmSwitchPermission(
-                              connId: client.id,
-                              name: "audio",
-                              enabled: enabled);
-                          setState(() {
-                            client.audio = enabled;
-                          });
-                        },
-                        translate('Enable audio'),
-                        canModify: canModifyPermission,
-                      ),
-                      buildPermissionIcon(
-                        client.file,
-                        Icons.upload_file_rounded,
-                        (enabled) {
-                          bind.cmSwitchPermission(
-                              connId: client.id,
-                              name: "file",
-                              enabled: enabled);
-                          setState(() {
-                            client.file = enabled;
-                          });
-                        },
-                        translate('Enable file copy and paste'),
-                        canModify: canModifyPermission,
-                      ),
-                      buildPermissionIcon(
-                        client.restart,
-                        Icons.restart_alt_rounded,
-                        (enabled) {
-                          bind.cmSwitchPermission(
-                              connId: client.id,
-                              name: "restart",
-                              enabled: enabled);
-                          setState(() {
-                            client.restart = enabled;
-                          });
-                        },
-                        translate('Enable remote restart'),
-                        canModify: canModifyPermission,
-                      ),
-                      buildPermissionIcon(
-                        client.recording,
-                        Icons.videocam_rounded,
-                        (enabled) {
-                          bind.cmSwitchPermission(
-                              connId: client.id,
-                              name: "recording",
-                              enabled: enabled);
-                          setState(() {
-                            client.recording = enabled;
-                          });
-                        },
-                        translate('Enable recording session'),
-                        canModify: canModifyPermission,
-                      ),
-                      // only windows support block input
-                      if (isWindows)
-                        buildPermissionIcon(
-                          client.blockInput,
-                          Icons.block,
-                          (enabled) {
-                            bind.cmSwitchPermission(
-                                connId: client.id,
-                                name: "block_input",
-                                enabled: enabled);
-                            setState(() {
-                              client.blockInput = enabled;
-                            });
-                          },
-                          translate('Enable blocking user input'),
-                          canModify: canModifyPermission,
-                        ),
-                      if (bind.mainSupportedPrivacyModeImpls() != '[]')
-                        buildPermissionIcon(
-                          client.privacyMode,
-                          Icons.visibility_off,
-                          (enabled) {
-                            bind.cmSwitchPermission(
-                                connId: client.id,
-                                name: "privacy_mode",
-                                enabled: enabled);
-                            setState(() {
-                              client.privacyMode = enabled;
-                            });
-                          },
-                          translate('Enable privacy mode'),
-                          canModify: canModifyPermission,
-                        )
-                    ],
-            ),
-          ),
-        ],
-      ),
-    );
+    final audio = _permiso(
+        'audio',
+        Icons.volume_up_rounded,
+        'Escuchar mi sonido',
+        'El técnico oye el sonido de este equipo',
+        client.audio,
+        (v) => client.audio = v);
+    final grabar = _permiso(
+        'recording',
+        Icons.videocam_rounded,
+        'Grabar la sesión',
+        'El técnico puede grabar lo que hace',
+        client.recording,
+        (v) => client.recording = v);
+    final permisos = client.type_() == ClientType.camera
+        ? [audio, grabar]
+        : [
+            _permiso(
+                'keyboard',
+                Icons.mouse_rounded,
+                'Usar mi teclado y mouse',
+                'Sin esto el técnico solo mira',
+                client.keyboard,
+                (v) => client.keyboard = v),
+            _permiso(
+                'clipboard',
+                Icons.content_paste_rounded,
+                'Copiar y pegar texto',
+                'Portapapeles compartido',
+                client.clipboard,
+                (v) => client.clipboard = v),
+            _permiso(
+                'file',
+                Icons.upload_file_rounded,
+                'Copiar archivos',
+                'Pasar archivos entre los dos equipos',
+                client.file,
+                (v) => client.file = v),
+            audio,
+            _permiso(
+                'restart',
+                Icons.restart_alt_rounded,
+                'Reiniciar el equipo',
+                'El técnico puede reiniciar y volver a entrar',
+                client.restart,
+                (v) => client.restart = v),
+            grabar,
+            if (isWindows)
+              _permiso(
+                  'block_input',
+                  Icons.block_rounded,
+                  'Bloquear mi teclado y mouse',
+                  'Usted no podrá mover el mouse mientras el técnico trabaja',
+                  client.blockInput,
+                  (v) => client.blockInput = v),
+            if (bind.mainSupportedPrivacyModeImpls() != '[]')
+              _permiso(
+                  'privacy_mode',
+                  Icons.visibility_off_rounded,
+                  'Ocultar mi pantalla',
+                  'La pantalla de este equipo se ve en negro',
+                  client.privacyMode,
+                  (v) => client.privacyMode = v),
+          ];
+    return AsisteListaPermisos(
+        permisos: permisos, puedeCambiar: canModifyPermission);
   }
 }
 
@@ -1170,47 +941,27 @@ class _CmControlPanel extends StatelessWidget {
       String? tooltip,
       GestureTapDownCallback? onTapDown}) {
     assert(!(onClick == null && onTapDown == null));
-    Widget textWidget;
-    if (icon != null) {
-      textWidget = Text(
-        translate(text),
-        style: TextStyle(color: textColor),
-        textAlign: TextAlign.center,
-      );
-    } else {
-      textWidget = Expanded(
-        child: Text(
-          translate(text),
-          style: TextStyle(color: textColor),
-          textAlign: TextAlign.center,
-        ),
-      );
+    Color? c = color;
+    if (color != null &&
+        (color.value == Colors.redAccent.value ||
+            color.value == Colors.red.value)) {
+      c = kAsisteBarraRojo;
+    } else if (color != null && color.value == MyTheme.accent.value) {
+      c = kAsisteAzul;
     }
-    final borderRadius = BorderRadius.circular(10.0);
-    final btn = Container(
-      height: 28,
-      decoration: BoxDecoration(
-          color: color, borderRadius: borderRadius, border: border),
-      child: InkWell(
-        borderRadius: borderRadius,
-        onTap: () {
-          if (onClick == null) return;
-          checkClickTime(client.id, onClick);
-        },
-        onTapDown: (details) {
-          if (onTapDown == null) return;
-          checkClickTime(client.id, () {
-            onTapDown.call(details);
-          });
-        },
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Offstage(offstage: icon == null, child: icon).marginOnly(right: 5),
-            textWidget,
-          ],
-        ),
-      ),
+    final btn = AsisteBotonAncho(
+      texto: translate(text),
+      icono: icon,
+      color: c ?? Colors.transparent,
+      colorTexto: textColor ?? Colors.white,
+      borde: border,
+      alPulsar:
+          onClick == null ? null : () => checkClickTime(client.id, onClick),
+      alPresionar: onTapDown == null
+          ? null
+          : (details) => checkClickTime(client.id, () {
+                onTapDown.call(details);
+              }),
     );
     return (tooltip != null
             ? Tooltip(

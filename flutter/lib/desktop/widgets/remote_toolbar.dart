@@ -25,6 +25,7 @@ import './popup_menu.dart';
 import './kb_layout_type_chooser.dart';
 import 'package:flutter_hbb/utils/scale.dart';
 import 'package:flutter_hbb/common/widgets/custom_scale_base.dart';
+import '../../asiste/asiste_sesion_vista.dart';
 
 enum _ToolbarEdge { top, right, bottom, left }
 
@@ -325,13 +326,13 @@ class ToolbarState {
 }
 
 class _ToolbarTheme {
-  static const Color blueColor = MyTheme.button;
-  static const Color hoverBlueColor = MyTheme.accent;
-  static Color inactiveColor = Colors.grey[800]!;
-  static Color hoverInactiveColor = Colors.grey[850]!;
+  static const Color blueColor = kAsisteBarraAzul;
+  static const Color hoverBlueColor = kAsisteBarraAzul;
+  static Color inactiveColor = kAsisteBarraGris;
+  static Color hoverInactiveColor = kAsisteBarraGris;
 
-  static const Color redColor = Colors.redAccent;
-  static const Color hoverRedColor = Colors.red;
+  static const Color redColor = kAsisteBarraRojo;
+  static const Color hoverRedColor = kAsisteBarraRojo;
   // kMinInteractiveDimension
   static const double height = 20.0;
   static const double dividerHeight = 12.0;
@@ -340,7 +341,7 @@ class _ToolbarTheme {
   static const double buttonHMargin = 2;
   static const double buttonVMargin = 6;
   static const double iconRadius = 8;
-  static const double elevation = 3;
+  static const double elevation = 6;
 
   static double dividerSpaceToAction = isWindows ? 8 : 14;
 
@@ -857,7 +858,7 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
-    final toolbarBorderRadius = BorderRadius.all(Radius.circular(4.0));
+    final toolbarBorderRadius = BorderRadius.all(Radius.circular(14.0));
     // innerAxis: how the toolbar icons themselves flow.
     // outerAxis: how the toolbar block and the handle stack against each other
     // (perpendicular to the dock edge, so the handle hangs off the interior face).
@@ -870,27 +871,23 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
       elevation: _ToolbarTheme.elevation,
       shadowColor: MyTheme.color(context).shadow,
       borderRadius: toolbarBorderRadius,
-      color: Theme.of(context)
-          .menuBarTheme
-          .style
-          ?.backgroundColor
-          ?.resolve(MaterialState.values.toSet()),
+      color: Colors.white,
       child: SingleChildScrollView(
         scrollDirection: innerAxis,
         child: Theme(
           data: themeData(),
-          child: _ToolbarTheme.borderWrapper(
-              context,
-              Flex(
+          child: Container(
+              decoration: asisteDecoracionBarra(),
+              child: Flex(
                 direction: innerAxis,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   spacer,
+                  AsisteMarcaBarra(vertical: !isHorizontal),
                   ...toolbarItems,
                   spacer,
                 ],
-              ),
-              toolbarBorderRadius),
+              )),
         ),
       ),
     );
@@ -932,7 +929,7 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
         shape: MaterialStatePropertyAll(BeveledRectangleBorder()),
       ).copyWith(
               backgroundColor:
-                  Theme.of(context).menuBarTheme.style?.backgroundColor)),
+                  const MaterialStatePropertyAll(Colors.transparent))),
     );
   }
 }
@@ -3063,16 +3060,33 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
   @override
   Widget build(BuildContext context) {
     assert(widget.assetName != null || widget.icon != null);
-    final icon = widget.icon ??
-        SvgPicture.asset(
-          widget.assetName!,
-          colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
-          width: _ToolbarTheme.buttonSize,
-          height: _ToolbarTheme.buttonSize,
-        );
+    final etiqueta =
+        widget.topLevel ? asisteEtiquetaBarra(widget.tooltip) : null;
+    final Widget icon = widget.icon != null
+        ? Material(
+            type: MaterialType.transparency,
+            child: Ink(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(_ToolbarTheme.iconRadius),
+                  color: hover ? widget.hoverColor : widget.color,
+                ),
+                child: widget.icon))
+        : AsisteBotonBarra(
+            etiqueta: etiqueta,
+            acento: widget.color,
+            resaltado: hover || widget.color == _ToolbarTheme.redColor,
+            icono: (c, l) => SvgPicture.asset(
+              widget.assetName!,
+              colorFilter: ColorFilter.mode(c, BlendMode.srcIn),
+              width: l,
+              height: l,
+            ),
+          );
+    final conEtiqueta = widget.icon == null && etiqueta != null;
     var button = SizedBox(
-      width: widget.width ?? _ToolbarTheme.buttonSize,
-      height: _ToolbarTheme.buttonSize,
+      width: widget.width ??
+          (conEtiqueta ? AsisteBotonBarra.ancho : _ToolbarTheme.buttonSize),
+      height: conEtiqueta ? AsisteBotonBarra.alto : _ToolbarTheme.buttonSize,
       child: MenuItemButton(
           style: ButtonStyle(
               backgroundColor: MaterialStatePropertyAll(Colors.transparent),
@@ -3084,19 +3098,12 @@ class _IconMenuButtonState extends State<_IconMenuButton> {
           onPressed: widget.onPressed,
           child: Tooltip(
             message: translate(widget.tooltip),
-            child: Material(
-                type: MaterialType.transparency,
-                child: Ink(
-                    decoration: BoxDecoration(
-                      borderRadius:
-                          BorderRadius.circular(_ToolbarTheme.iconRadius),
-                      color: hover ? widget.hoverColor : widget.color,
-                    ),
-                    child: icon)),
+            child: icon,
           )),
     ).marginSymmetric(
         horizontal: widget.hMargin ?? _ToolbarTheme.buttonHMargin,
-        vertical: widget.vMargin ?? _ToolbarTheme.buttonVMargin);
+        vertical:
+            widget.vMargin ?? (conEtiqueta ? 3 : _ToolbarTheme.buttonVMargin));
     button = Tooltip(
       message: translate(widget.tooltip),
       child: button,
@@ -3148,16 +3155,32 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
   @override
   Widget build(BuildContext context) {
     assert(widget.svg != null || widget.icon != null);
-    final icon = widget.icon ??
-        SvgPicture.asset(
-          widget.svg!,
-          colorFilter: ColorFilter.mode(Colors.white, BlendMode.srcIn),
-          width: _ToolbarTheme.buttonSize,
-          height: _ToolbarTheme.buttonSize,
-        );
+    final etiqueta = asisteEtiquetaBarra(widget.tooltip);
+    final Widget icon = widget.icon != null
+        ? Material(
+            type: MaterialType.transparency,
+            child: Ink(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(_ToolbarTheme.iconRadius),
+                  color: hover ? widget.hoverColor : widget.color,
+                ),
+                child: widget.icon))
+        : AsisteBotonBarra(
+            etiqueta: etiqueta,
+            acento: widget.color,
+            resaltado: hover || widget.color == _ToolbarTheme.redColor,
+            icono: (c, l) => SvgPicture.asset(
+              widget.svg!,
+              colorFilter: ColorFilter.mode(c, BlendMode.srcIn),
+              width: l,
+              height: l,
+            ),
+          );
+    final conEtiqueta = widget.icon == null && etiqueta != null;
     final button = SizedBox(
-        width: widget.width ?? _ToolbarTheme.buttonSize,
-        height: _ToolbarTheme.buttonSize,
+        width: widget.width ??
+            (conEtiqueta ? AsisteBotonBarra.ancho : _ToolbarTheme.buttonSize),
+        height: conEtiqueta ? AsisteBotonBarra.alto : _ToolbarTheme.buttonSize,
         child: SubmenuButton(
             menuStyle:
                 widget.menuStyle ?? _ToolbarTheme.defaultMenuStyle(context),
@@ -3165,17 +3188,7 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
             onHover: (value) => setState(() {
                   hover = value;
                 }),
-            child: Tooltip(
-                message: translate(widget.tooltip),
-                child: Material(
-                    type: MaterialType.transparency,
-                    child: Ink(
-                        decoration: BoxDecoration(
-                          borderRadius:
-                              BorderRadius.circular(_ToolbarTheme.iconRadius),
-                          color: hover ? widget.hoverColor : widget.color,
-                        ),
-                        child: icon))),
+            child: Tooltip(message: translate(widget.tooltip), child: icon),
             menuChildren: widget
                 .menuChildrenGetter(this)
                 .map((e) => _buildPointerTrackWidget(e, widget.ffi))
@@ -3183,7 +3196,7 @@ class _IconSubmenuButtonState extends State<_IconSubmenuButton> {
     return MenuBar(children: [
       button.marginSymmetric(
           horizontal: _ToolbarTheme.buttonHMargin,
-          vertical: _ToolbarTheme.buttonVMargin)
+          vertical: conEtiqueta ? 3 : _ToolbarTheme.buttonVMargin)
     ]);
   }
 }
