@@ -54,6 +54,18 @@ TEXTOS = [
      + FUENTE + "',"),
     ("flutter/lib/desktop/pages/desktop_setting_page.dart",
      "launchUrlString('https://rustdesk.com');", f"launchUrlString('{FUENTE}');"),
+    # Lanzador autoextraíble (lo que el usuario ve como .exe)
+    ("libs/portable/Cargo.toml",
+     'description = "RustDesk Remote Desktop"', 'description = "SacfinPro Asiste - soporte remoto"'),
+    ("libs/portable/Cargo.toml",
+     'LegalCopyright = "Copyright © 2026 Purslane Tech Pte. Ltd. All rights reserved."',
+     'LegalCopyright = "SacfinPro Asiste, basado en RustDesk (c) Purslane Tech Pte. Ltd., licencia AGPL-3.0"'),
+    ("libs/portable/Cargo.toml",
+     'ProductName = "RustDesk"', 'ProductName = "SacfinPro Asiste"'),
+    ("libs/portable/Cargo.toml",
+     'OriginalFilename = "rustdesk.exe"', f'OriginalFilename = "{APP}.exe"'),
+    ("libs/portable/Cargo.toml",
+     'FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "SacfinPro Asiste - soporte remoto"'),
 ]
 
 ARCHIVOS = [

@@ -180,7 +180,10 @@ jobs:
           sed -i '/dpiAware/d' res/manifest.xml
           pushd ./libs/portable
           pip3 install -r requirements.txt
-          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/rustdesk.exe
+          # El nombre del ejecutable define la carpeta donde se extrae (%LOCALAPPDATA%\sacfinproasiste):
+          # así no choca con un RustDesk oficial instalado en el mismo equipo.
+          mv ../../rustdesk/rustdesk.exe ../../rustdesk/SacfinProAsiste.exe
+          python3 ./generate.py -f ../../rustdesk/ -o . -e ../../rustdesk/SacfinProAsiste.exe
           popd
           mkdir -p ./salida
           mv ./target/release/rustdesk-portable-packer.exe "./salida/SacfinProAsiste-${ASISTE_VERSION#asiste-}.exe"
