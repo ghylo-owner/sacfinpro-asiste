@@ -21,7 +21,7 @@ Future<void> _fuente(String familia, List<String> archivos) async {
   await f.load();
 }
 
-Widget _app(bool animar) => MaterialApp(
+Widget _app(bool animar, {bool tecnico = false}) => MaterialApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(fontFamily: 'Segoe UI', useMaterial3: false),
       home: Scaffold(
@@ -29,20 +29,60 @@ Widget _app(bool animar) => MaterialApp(
           codigo: '153872668',
           clave: 'i9vdsu',
           claveDeUnUso: true,
-          version: '1.2.0',
+          version: '1.2.2',
           animar: animar,
+          modoTecnico: tecnico,
+          tarjetaTecnico: AsisteTarjetaTecnico(
+            miCodigo: '153872668',
+            estado: const Text('●  Conectado',
+                style: TextStyle(fontSize: 12, color: Color(0xFF3F9A2C))),
+            alConectar: (_) {},
+          ),
           alPedirAyuda: () {},
           alCopiar: () {},
           alWhatsApp: () {},
           alNuevaClave: () {},
           panelInferior: AsistePanelInferior(
+            key: ValueKey(tecnico),
+            pestanaInicial: tecnico ? 1 : 0,
             alActualizar: () {},
-            equipos: const Center(child: Text('(lista de equipos de RustDesk)')),
+            equipos: const AsisteListaEquipos(equipos: [
+              AsisteEquipo(
+                  id: '109632820',
+                  nombre: 'Administrador@win-mktn79o7b79',
+                  enLinea: true,
+                  favorito: true),
+              AsisteEquipo(
+                  id: '284551730',
+                  nombre: 'Caja 2 - Ferreteria El Progreso',
+                  enLinea: true),
+              AsisteEquipo(id: '310998211', nombre: 'contabilidad@pc-oficina'),
+            ]),
             sesiones: [
-              AsisteSesion(inicio: DateTime(2026, 12, 7, 21, 40), duracionSeg: 77, tecnico: 'Ana Torres', tipo: 'Control remoto', resultado: 'Correcta'),
-              AsisteSesion(inicio: DateTime(2026, 12, 7, 20, 38), duracionSeg: 63, tecnico: 'Administrador', tipo: 'Control remoto', resultado: 'Correcta'),
-              AsisteSesion(inicio: DateTime(2026, 12, 7, 20, 33), duracionSeg: 30, tecnico: 'Sin identificar', tipo: '', resultado: 'No autorizada'),
-              AsisteSesion(inicio: DateTime(2026, 12, 6, 16, 5), duracionSeg: 1520, tecnico: 'Carlos Pérez', tipo: 'Archivos', resultado: 'Correcta'),
+              AsisteSesion(
+                  inicio: DateTime(2026, 12, 7, 21, 40),
+                  duracionSeg: 77,
+                  tecnico: 'Ana Torres',
+                  tipo: 'Control remoto',
+                  resultado: 'Correcta'),
+              AsisteSesion(
+                  inicio: DateTime(2026, 12, 7, 20, 38),
+                  duracionSeg: 63,
+                  tecnico: 'Administrador',
+                  tipo: 'Control remoto',
+                  resultado: 'Correcta'),
+              AsisteSesion(
+                  inicio: DateTime(2026, 12, 7, 20, 33),
+                  duracionSeg: 30,
+                  tecnico: 'Sin identificar',
+                  tipo: '',
+                  resultado: 'No autorizada'),
+              AsisteSesion(
+                  inicio: DateTime(2026, 12, 6, 16, 5),
+                  duracionSeg: 1520,
+                  tecnico: 'Carlos Pérez',
+                  tipo: 'Archivos',
+                  resultado: 'Correcta'),
             ],
           ),
           estado: Container(
@@ -63,14 +103,19 @@ Widget _app(bool animar) => MaterialApp(
 void main() {
   setUpAll(() async {
     const w = r'C:\Windows\Fonts\';
-    await _fuente('Segoe UI', ['${w}segoeui.ttf', '${w}segoeuib.ttf', '${w}seguisb.ttf']);
+    await _fuente(
+        'Segoe UI', ['${w}segoeui.ttf', '${w}segoeuib.ttf', '${w}seguisb.ttf']);
     await _fuente('Consolas', ['${w}consola.ttf', '${w}consolab.ttf']);
     await _fuente('Georgia', ['${w}georgiab.ttf']);
     final iconos = Platform.environment['MATERIAL_ICONS'];
     if (iconos != null) await _fuente('MaterialIcons', [iconos]);
   });
 
-  for (final (nombre, ms) in [('a_2500ms', 2500), ('b_4600ms', 4600), ('c_9000ms', 9000)]) {
+  for (final (nombre, ms) in [
+    ('a_2500ms', 2500),
+    ('b_4600ms', 4600),
+    ('c_9000ms', 9000)
+  ]) {
     testWidgets('portada $nombre', (tester) async {
       tester.view.physicalSize = const Size(800, 568);
       tester.view.devicePixelRatio = 1;
@@ -87,6 +132,21 @@ void main() {
     });
   }
 
+  testWidgets('portada modo técnico', (tester) async {
+    tester.view.physicalSize = const Size(800, 568);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpWidget(_app(true, tecnico: true));
+    await tester.runAsync(() async {
+      final ctx = tester.element(find.byType(AsistePortadaVista));
+      await precacheImage(const AssetImage('assets/isotipo.png'), ctx);
+    });
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('capturas/portada_tecnico.png'));
+  });
+
   testWidgets('portada quieta (técnico conectado)', (tester) async {
     tester.view.physicalSize = const Size(800, 568);
     tester.view.devicePixelRatio = 1;
@@ -96,7 +156,7 @@ void main() {
       await precacheImage(const AssetImage('assets/isotipo.png'), ctx);
     });
     await tester.pump(const Duration(seconds: 1));
-    await expectLater(
-        find.byType(MaterialApp), matchesGoldenFile('capturas/portada_quieta.png'));
+    await expectLater(find.byType(MaterialApp),
+        matchesGoldenFile('capturas/portada_quieta.png'));
   });
 }

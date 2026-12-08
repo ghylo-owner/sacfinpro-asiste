@@ -61,19 +61,9 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
-    // Asiste 1.2: portada del cliente; la pantalla de RustDesk queda para el técnico.
+    // Asiste 1.2: portada propia para el cliente y para el técnico (mismo diseño).
     if (!isIncomingOnly && !bind.isOutgoingOnly()) {
-      return _buildBlock(
-          child: Obx(() => asisteModoTecnico.value
-              ? Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    buildLeftPane(context),
-                    const VerticalDivider(width: 1),
-                    Expanded(child: buildRightPane(context)),
-                  ],
-                )
-              : const AsistePortada()));
+      return _buildBlock(child: const AsistePortada());
     }
     return _buildBlock(
         child: Row(

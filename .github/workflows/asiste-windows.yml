@@ -8,7 +8,7 @@ on:
       version:
         description: "Versión de Asiste (para el nombre del archivo y la etiqueta)"
         required: true
-        default: "1.2.1"
+        default: "1.2.2"
   push:
     tags:
       - "asiste-*"

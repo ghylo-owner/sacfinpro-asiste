@@ -12,7 +12,7 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../common.dart';
-import '../common/widgets/peer_tab_page.dart';
+import '../models/peer_model.dart';
 import '../models/platform_model.dart';
 import '../models/server_model.dart';
 import 'asiste_portada_vista.dart';
@@ -115,44 +115,129 @@ class _AsistePortadaState extends State<AsistePortada> {
           Future.delayed(const Duration(seconds: 3), _actualizar);
         }
         _clientesAntes = n;
-        return ValueListenableBuilder<TextEditingValue>(
-          valueListenable: model.serverId,
-          builder: (context, id, _) => ValueListenableBuilder<TextEditingValue>(
-            valueListenable: model.serverPasswd,
-            builder: (context, clave, _) {
-              final texto =
-                  'Mi código de soporte SacfinPro Asiste: ${asisteAgruparCodigo(id.text)}'
-                  '${deUnUso ? '\nClave: ${clave.text}' : ''}';
-              return AsistePortadaVista(
-                codigo: id.text,
-                clave: clave.text,
-                claveDeUnUso: deUnUso,
-                estado: const AsisteEstado(),
-                version: kAsisteVersion,
-                // Quieto mientras alguien está conectado: no gasta ancho de banda.
-                animar: model.clients.isEmpty,
-                alCopiar: () {
-                  Clipboard.setData(ClipboardData(text: texto));
-                  showToast(translate('Copied'));
-                },
-                alWhatsApp: () => launchUrlString(
-                    'https://wa.me/?text=${Uri.encodeComponent(texto)}',
-                    mode: LaunchMode.externalApplication),
-                alNuevaClave: () => bind.mainUpdateTemporaryPassword(),
-                alPedirAyuda: () => launchUrlString(asisteUrlAyuda()),
-                alSoyTecnico: () => asisteCambiarModo(true),
-                alCodigoFuente: () => launchUrlString(kAsisteFuente),
-                panelInferior: AsistePanelInferior(
-                  sesiones: _sesiones,
-                  error: _error,
-                  alActualizar: _actualizar,
-                  equipos: const PeerTabPage(),
-                ),
-              );
-            },
-          ),
-        );
+        return Obx(() {
+          final tecnico = asisteModoTecnico.value;
+          return ValueListenableBuilder<TextEditingValue>(
+            valueListenable: model.serverId,
+            builder: (context, id, _) =>
+                ValueListenableBuilder<TextEditingValue>(
+              valueListenable: model.serverPasswd,
+              builder: (context, clave, _) {
+                final texto =
+                    'Mi código de soporte SacfinPro Asiste: ${asisteAgruparCodigo(id.text)}'
+                    '${deUnUso ? '\nClave: ${clave.text}' : ''}';
+                return AsistePortadaVista(
+                  codigo: id.text,
+                  clave: clave.text,
+                  claveDeUnUso: deUnUso,
+                  estado: const AsisteEstado(),
+                  version: kAsisteVersion,
+                  // Quieto mientras alguien está conectado: no gasta ancho de banda.
+                  animar: model.clients.isEmpty,
+                  alCopiar: () {
+                    Clipboard.setData(ClipboardData(text: texto));
+                    showToast(translate('Copied'));
+                  },
+                  alWhatsApp: () => launchUrlString(
+                      'https://wa.me/?text=${Uri.encodeComponent(texto)}',
+                      mode: LaunchMode.externalApplication),
+                  alNuevaClave: () => bind.mainUpdateTemporaryPassword(),
+                  alPedirAyuda: () => launchUrlString(asisteUrlAyuda()),
+                  alSoyTecnico: () => asisteCambiarModo(!tecnico),
+                  modoTecnico: tecnico,
+                  tarjetaTecnico: AsisteTarjetaTecnico(
+                    miCodigo: id.text,
+                    estado: const AsisteEstado(),
+                    alConectar: (codigo) => connect(context, codigo),
+                    alArchivos: (codigo) =>
+                        connect(context, codigo, isFileTransfer: true),
+                  ),
+                  alCodigoFuente: () => launchUrlString(kAsisteFuente),
+                  panelInferior: AsistePanelInferior(
+                    key: ValueKey(tecnico),
+                    pestanaInicial: tecnico ? 1 : 0,
+                    sesiones: _sesiones,
+                    error: _error,
+                    alActualizar: _actualizar,
+                    equipos: const _EquiposAsiste(),
+                  ),
+                );
+              },
+            ),
+          );
+        });
       }),
+    );
+  }
+}
+
+/// Equipos recientes y favoritos del motor, con su estado en línea, en la lista de Asiste.
+class _EquiposAsiste extends StatefulWidget {
+  const _EquiposAsiste({Key? key}) : super(key: key);
+
+  @override
+  State<_EquiposAsiste> createState() => _EquiposAsisteState();
+}
+
+class _EquiposAsisteState extends State<_EquiposAsiste> {
+  Timer? _reloj;
+
+  @override
+  void initState() {
+    super.initState();
+    gFFI.recentPeersModel.addListener(_cambio);
+    gFFI.favoritePeersModel.addListener(_cambio);
+    bind.mainLoadRecentPeers();
+    bind.mainLoadFavPeers();
+    _reloj = Timer.periodic(const Duration(seconds: 30), (_) => _enLinea());
+    Future.delayed(const Duration(seconds: 2), _enLinea);
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    gFFI.recentPeersModel.removeListener(_cambio);
+    gFFI.favoritePeersModel.removeListener(_cambio);
+    super.dispose();
+  }
+
+  void _cambio() {
+    if (mounted) setState(() {});
+  }
+
+  void _enLinea() {
+    final ids = {
+      ...gFFI.favoritePeersModel.peers.map((p) => p.id),
+      ...gFFI.recentPeersModel.peers.map((p) => p.id),
+    }.toList();
+    if (ids.isNotEmpty) bind.queryOnlines(ids: ids);
+  }
+
+  String _nombre(Peer p) {
+    if (p.alias.isNotEmpty) return p.alias;
+    if (p.username.isNotEmpty && p.hostname.isNotEmpty) {
+      return '${p.username}@${p.hostname}';
+    }
+    return p.hostname.isNotEmpty ? p.hostname : p.username;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final favoritos = gFFI.favoritePeersModel.peers;
+    final vistos = <String>{};
+    final lista = <AsisteEquipo>[];
+    for (final p in [...favoritos, ...gFFI.recentPeersModel.peers]) {
+      if (!vistos.add(p.id)) continue;
+      lista.add(AsisteEquipo(
+          id: p.id,
+          nombre: _nombre(p),
+          enLinea: p.online,
+          favorito: favoritos.any((f) => f.id == p.id)));
+    }
+    return AsisteListaEquipos(
+      equipos: lista,
+      alConectar: (id) => connect(context, id),
+      alArchivos: (id) => connect(context, id, isFileTransfer: true),
     );
   }
 }

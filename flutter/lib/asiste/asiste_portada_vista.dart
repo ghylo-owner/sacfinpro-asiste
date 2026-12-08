@@ -418,6 +418,8 @@ class AsistePortadaVista extends StatelessWidget {
   final VoidCallback? alSoyTecnico;
   final VoidCallback? alCodigoFuente;
   final Widget? panelInferior;
+  final bool modoTecnico;
+  final Widget? tarjetaTecnico;
 
   const AsistePortadaVista({
     Key? key,
@@ -435,6 +437,8 @@ class AsistePortadaVista extends StatelessWidget {
     this.alSoyTecnico,
     this.alCodigoFuente,
     this.panelInferior,
+    this.modoTecnico = false,
+    this.tarjetaTecnico,
   }) : super(key: key);
 
   @override
@@ -506,45 +510,53 @@ class AsistePortadaVista extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   color: _azulOscuro)),
           const SizedBox(height: 2),
-          const Text('Dele estos dos datos al técnico\nque le atiende',
+          Text(
+              modoTecnico
+                  ? 'Panel del técnico: escriba el código\ndel equipo que va a atender'
+                  : 'Dele estos dos datos al técnico\nque le atiende',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
+              style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
         ]),
         const SizedBox(width: 18),
-        Column(mainAxisSize: MainAxisSize.min, children: [
-          _tarjeta(compacto),
-          SizedBox(height: compacto ? 10 : 12),
-          SizedBox(
-            width: 370,
-            height: compacto ? 40 : 44,
-            child: ElevatedButton.icon(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _verde,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10)),
+        if (modoTecnico && tarjetaTecnico != null)
+          SizedBox(width: 370, child: tarjetaTecnico)
+        else
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            _tarjeta(compacto),
+            SizedBox(height: compacto ? 10 : 12),
+            SizedBox(
+              width: 370,
+              height: compacto ? 40 : 44,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _verde,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: const Icon(Icons.headset_mic, size: 19),
+                label: const Text('Pedir ayuda a SacfinPro',
+                    style:
+                        TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                onPressed: alPedirAyuda,
               ),
-              icon: const Icon(Icons.headset_mic, size: 19),
-              label: const Text('Pedir ayuda a SacfinPro',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-              onPressed: alPedirAyuda,
             ),
-          ),
-          const SizedBox(height: 8),
-          const SizedBox(
-            width: 370,
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              Icon(Icons.lock, size: 14, color: Color(0xFFC08A00)),
-              SizedBox(width: 5),
-              Flexible(
-                child: Text(
-                    'Nadie entra sin estos datos o sin que usted lo apruebe.',
-                    style: TextStyle(fontSize: 12, color: _gris)),
-              ),
-            ]),
-          ),
-        ]),
+            const SizedBox(height: 8),
+            const SizedBox(
+              width: 370,
+              child:
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                Icon(Icons.lock, size: 14, color: Color(0xFFC08A00)),
+                SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                      'Nadie entra sin estos datos o sin que usted lo apruebe.',
+                      style: TextStyle(fontSize: 12, color: _gris)),
+                ),
+              ]),
+            ),
+          ]),
       ],
     );
   }
@@ -565,8 +577,11 @@ class AsistePortadaVista extends StatelessWidget {
         const Spacer(),
         InkWell(
           onTap: alSoyTecnico,
-          child: const Text('Soy técnico: conectar a otro equipo ›',
-              style: TextStyle(
+          child: Text(
+              modoTecnico
+                  ? '‹ Volver a la pantalla del cliente'
+                  : 'Soy técnico: conectar a otro equipo ›',
+              style: const TextStyle(
                   fontSize: 11.5, color: _azul, fontWeight: FontWeight.w600)),
         ),
       ]),
@@ -674,13 +689,15 @@ class AsistePanelInferior extends StatefulWidget {
   final String? error;
   final Widget equipos;
   final VoidCallback? alActualizar;
+  final int pestanaInicial;
 
   const AsistePanelInferior(
       {Key? key,
       required this.sesiones,
       required this.equipos,
       this.error,
-      this.alActualizar})
+      this.alActualizar,
+      this.pestanaInicial = 0})
       : super(key: key);
 
   @override
@@ -688,7 +705,7 @@ class AsistePanelInferior extends StatefulWidget {
 }
 
 class _AsistePanelInferiorState extends State<AsistePanelInferior> {
-  int _pestana = 0;
+  late int _pestana = widget.pestanaInicial;
 
   @override
   Widget build(BuildContext context) {
@@ -831,6 +848,267 @@ class _AsistePanelInferiorState extends State<AsistePanelInferior> {
                   fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
         ),
       ]),
+    );
+  }
+}
+
+/// Tarjeta del técnico (modo técnico de la portada): conectar a otro equipo.
+class AsisteTarjetaTecnico extends StatefulWidget {
+  final String miCodigo;
+  final Widget estado;
+  final String ultimoCodigo;
+  final void Function(String codigo)? alConectar;
+  final void Function(String codigo)? alArchivos;
+
+  const AsisteTarjetaTecnico(
+      {Key? key,
+      required this.miCodigo,
+      required this.estado,
+      this.ultimoCodigo = '',
+      this.alConectar,
+      this.alArchivos})
+      : super(key: key);
+
+  @override
+  State<AsisteTarjetaTecnico> createState() => _AsisteTarjetaTecnicoState();
+}
+
+class _AsisteTarjetaTecnicoState extends State<AsisteTarjetaTecnico> {
+  late final TextEditingController _codigo =
+      TextEditingController(text: asisteAgruparCodigo(widget.ultimoCodigo));
+
+  @override
+  void dispose() {
+    _codigo.dispose();
+    super.dispose();
+  }
+
+  String get _limpio => _codigo.text.replaceAll(' ', '').trim();
+
+  void _conectar() {
+    if (_limpio.isNotEmpty) widget.alConectar?.call(_limpio);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      Container(
+        width: 370,
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: const [
+            BoxShadow(
+                color: Color(0x26003C78), blurRadius: 30, offset: Offset(0, 10))
+          ],
+        ),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Center(child: widget.estado),
+          const SizedBox(height: 10),
+          const Text('CONECTAR A OTRO EQUIPO',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: _gris, letterSpacing: .5)),
+          const SizedBox(height: 8),
+          TextField(
+            controller: _codigo,
+            onSubmitted: (_) => _conectar(),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+                color: _azul,
+                letterSpacing: 1.5),
+            decoration: InputDecoration(
+              hintText: 'Código del cliente',
+              hintStyle: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w400,
+                  color: Color(0xFF94A3B8),
+                  letterSpacing: 0),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+              focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(10),
+                  borderSide: const BorderSide(color: _azul, width: 1.6)),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(
+              child: SizedBox(
+                height: 42,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _azul,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                  icon: const Icon(Icons.desktop_windows, size: 18),
+                  label: const Text('Conectar',
+                      style:
+                          TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                  onPressed: _conectar,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            SizedBox(
+              height: 42,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: _azul,
+                  side: const BorderSide(color: Color(0xFFCFE0F2)),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10)),
+                ),
+                icon: const Icon(Icons.folder_open, size: 18),
+                label: const Text('Archivos'),
+                onPressed: () {
+                  if (_limpio.isNotEmpty) widget.alArchivos?.call(_limpio);
+                },
+              ),
+            ),
+          ]),
+        ]),
+      ),
+      const SizedBox(height: 10),
+      Text('Este equipo: ${asisteAgruparCodigo(widget.miCodigo)}',
+          style: const TextStyle(fontSize: 12, color: _gris)),
+      const SizedBox(height: 4),
+      const Text(
+          'Doble clic en un equipo de la lista de abajo para conectarse.',
+          style: TextStyle(fontSize: 12, color: _gris)),
+    ]);
+  }
+}
+
+/// Un equipo atendido antes (recientes y favoritos del motor).
+class AsisteEquipo {
+  final String id;
+  final String nombre;
+  final bool enLinea;
+  final bool favorito;
+
+  const AsisteEquipo(
+      {required this.id,
+      required this.nombre,
+      this.enLinea = false,
+      this.favorito = false});
+}
+
+/// Lista de equipos con el mismo estilo del historial.
+class AsisteListaEquipos extends StatelessWidget {
+  final List<AsisteEquipo> equipos;
+  final void Function(String id)? alConectar;
+  final void Function(String id)? alArchivos;
+
+  const AsisteListaEquipos(
+      {Key? key, required this.equipos, this.alConectar, this.alArchivos})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    if (equipos.isEmpty) {
+      return const Center(
+          child: Text(
+              'Aquí aparecerán los equipos que atienda desde este programa.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12.5, color: _gris)));
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      itemCount: equipos.length,
+      separatorBuilder: (_, __) =>
+          const Divider(height: 1, color: Color(0xFFF1F4F8)),
+      itemBuilder: (_, i) => _fila(equipos[i]),
+    );
+  }
+
+  Widget _fila(AsisteEquipo e) {
+    return InkWell(
+      onDoubleTap: () => alConectar?.call(e.id),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+        child: Row(children: [
+          Stack(clipBehavior: Clip.none, children: [
+            const CircleAvatar(
+              radius: 13,
+              backgroundColor: Color(0xFFE8F1FA),
+              child: Icon(Icons.computer, size: 15, color: _azul),
+            ),
+            Positioned(
+              right: -1,
+              bottom: -1,
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  color: e.enLinea ? _verde : const Color(0xFFCBD5E1),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.5),
+                ),
+              ),
+            ),
+          ]),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 4,
+            child: Row(children: [
+              if (e.favorito)
+                const Padding(
+                  padding: EdgeInsets.only(right: 4),
+                  child: Icon(Icons.star, size: 14, color: Color(0xFFE0A100)),
+                ),
+              Flexible(
+                child: Text(e.nombre.isEmpty ? 'Equipo' : e.nombre,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ),
+          Expanded(
+            flex: 3,
+            child: Text(asisteAgruparCodigo(e.id),
+                style: const TextStyle(fontSize: 12.5, color: _gris)),
+          ),
+          SizedBox(
+            width: 70,
+            child: Text(e.enLinea ? 'En línea' : 'Apagado',
+                style: TextStyle(
+                    fontSize: 12,
+                    color: e.enLinea ? const Color(0xFF2F7D20) : _gris)),
+          ),
+          AsisteBotonChico(
+              icono: Icons.folder_open,
+              texto: 'Archivos',
+              alPulsar: () => alArchivos?.call(e.id)),
+          const SizedBox(width: 6),
+          Material(
+            color: _azul,
+            borderRadius: BorderRadius.circular(8),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => alConectar?.call(e.id),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                child: Text('Conectar',
+                    style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white)),
+              ),
+            ),
+          ),
+        ]),
+      ),
     );
   }
 }
