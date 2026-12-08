@@ -8,7 +8,7 @@ on:
       version:
         description: "Versión de Asiste (para el nombre del archivo y la etiqueta)"
         required: true
-        default: "1.1.0"
+        default: "1.2.0"
   push:
     tags:
       - "asiste-*"
@@ -43,6 +43,8 @@ jobs:
           grep -q "resumen: 0 aplicados ahora" /tmp/segunda.txt
           test "$(git ls-files 'asiste/marca/*.png' | wc -l)" -ge 6
           test -f flutter/lib/asiste/asiste_ui.dart
+          test -f flutter/lib/asiste/asiste_portada.dart
+          test -f flutter/assets/isotipo.png
           test -f libs/portable/generate.py
           grep -q 'mv ../../rustdesk/rustdesk.exe ../../rustdesk/SacfinProAsiste.exe' .github/workflows/asiste-windows.yml
           grep -q 'ia.ghylo.net/asiste' src/common.rs

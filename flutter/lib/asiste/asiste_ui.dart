@@ -9,8 +9,9 @@ import '../consts.dart';
 import '../models/platform_model.dart';
 import '../models/state_model.dart';
 import '../models/server_model.dart';
+import 'asiste_portada.dart';
 
-const String kAsisteVersion = '1.1.0';
+const String kAsisteVersion = '1.2.0';
 const String kAsisteFuente = 'https://github.com/ghylo-owner/sacfinpro-asiste';
 const String kAsisteAyudaPorDefecto = 'https://sacfin-dashboard.vercel.app/soporte';
 
@@ -128,17 +129,28 @@ class AsistePie extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final gris = Theme.of(context).textTheme.bodySmall?.color?.withOpacity(0.6);
-    return InkWell(
-      onTap: () => launchUrlString(kAsisteFuente),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Text(
-          'Asiste $kAsisteVersion · basado en RustDesk (AGPL-3.0) · código fuente',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 10, color: gris),
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      InkWell(
+        onTap: () => asisteCambiarModo(false),
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: Text('‹ Pantalla del cliente',
+              style: TextStyle(
+                  fontSize: 12, color: kAsisteAzul, fontWeight: FontWeight.w600)),
         ),
       ),
-    );
+      InkWell(
+        onTap: () => launchUrlString(kAsisteFuente),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          child: Text(
+            'Asiste $kAsisteVersion · basado en RustDesk (AGPL-3.0) · código fuente',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 10, color: gris),
+          ),
+        ),
+      ),
+    ]);
   }
 }
 

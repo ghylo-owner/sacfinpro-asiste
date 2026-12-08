@@ -93,6 +93,7 @@ ARCHIVOS = [
     ("asiste/marca/icon.ico", "flutter/windows/runner/resources/app_icon.ico"),
     ("asiste/marca/icon256.png", "flutter/assets/icon.png"),
     ("asiste/marca/logo.png", "flutter/assets/logo.png"),
+    ("asiste/marca/isotipo.png", "flutter/assets/isotipo.png"),   # 1.2.0: logo animado de la portada
 ]
 
 

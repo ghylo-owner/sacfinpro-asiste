@@ -1,0 +1,551 @@
+// SacfinPro Asiste 1.2: portada del cliente (alternativa C del mockup) y logo animado.
+// Esta parte no toca el motor: solo dibuja. La conexión con los datos está en asiste_portada.dart.
+// Código propio sobre RustDesk 1.5.4, misma licencia AGPL-3.0.
+
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+const Color _azul = Color(0xFF005FA4);
+const Color _azulOscuro = Color(0xFF004A80);
+const Color _verde = Color(0xFF3F9A2C);
+const Color _verdeLogo = Color(0xFF6CB359);
+const Color _gris = Color(0xFF64748B);
+
+/// Pastillas que vuelan hacia el logo: (texto, azul?, x, y) en píxeles desde el centro.
+const List<(String, bool, double, double)> _pastillas = [
+  ('Pantalla', true, 0, -68),
+  ('Archivos', false, 116, -48),
+  ('Chat', true, 164, 0),
+  ('Seguridad', false, 116, 48),
+  ('Historial', true, 0, 68),
+  ('Técnico', false, -116, 48),
+  ('Diagnóstico', true, -164, 0),
+  ('Tickets', false, -116, -48),
+];
+
+double _tramo(double t, double a, double b) =>
+    ((t - a) / (b - a)).clamp(0.0, 1.0).toDouble();
+
+/// El logo de la web y del login: llegan las pastillas, entran las dos mitades,
+/// aparece la «S», pasa el brillo y queda el logo con anillos y puntos en órbita.
+/// Ciclo de 12 s. Con [animar] en falso muestra el logo quieto (por ejemplo,
+/// mientras un técnico ve la pantalla, para no gastar ancho de banda).
+class AsisteLogoAnimado extends StatefulWidget {
+  final double tamano;
+  final bool animar;
+  final Duration inicio;
+
+  const AsisteLogoAnimado(
+      {Key? key, this.tamano = 92, this.animar = true, this.inicio = Duration.zero})
+      : super(key: key);
+
+  @override
+  State<AsisteLogoAnimado> createState() => _AsisteLogoAnimadoState();
+}
+
+class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctl = AnimationController(vsync: this, duration: const Duration(seconds: 12));
+    if (widget.animar) _ctl.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant AsisteLogoAnimado old) {
+    super.didUpdateWidget(old);
+    if (widget.animar && !_ctl.isAnimating) _ctl.repeat();
+    if (!widget.animar && _ctl.isAnimating) _ctl.stop();
+  }
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  // Segundos transcurridos (el controlador da la fase; los anillos y la órbita
+  // necesitan un reloj continuo dentro del ciclo).
+  double get _seg =>
+      widget.inicio.inMilliseconds / 1000.0 +
+      (_ctl.lastElapsedDuration?.inMilliseconds ?? 0) / 1000.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = widget.tamano;
+    final ancho = l + 2 * 190;
+    final alto = l + 56;
+    return SizedBox(
+      width: ancho,
+      height: alto,
+      child: AnimatedBuilder(
+        animation: _ctl,
+        builder: (context, _) {
+          if (!widget.animar) {
+            return Center(child: _real(l, 1));
+          }
+          final e = _seg;
+          final t = (e % 12) / 12;
+          final realOp = t < .04
+              ? 1 - t / .04
+              : (t < .53 ? 0.0 : _tramo(t, .53, .60));
+          final buildOp = t < .54 ? 1.0 : 1 - _tramo(t, .54, .60);
+          final hijos = <Widget>[];
+          for (var i = 0; i < _pastillas.length; i++) {
+            final w = _pastilla(e, i, ancho, alto);
+            if (w != null) hijos.add(w);
+          }
+          hijos.add(Positioned.fill(
+            child: CustomPaint(
+                painter: _PintorLogo(t: t, e: e, l: l, opConstruccion: buildOp)),
+          ));
+          if (buildOp > 0) {
+            final s = _tramo(t, .39, .53);
+            hijos.add(Center(
+              child: Opacity(
+                opacity: s * buildOp,
+                child: Padding(
+                  padding: EdgeInsets.only(top: l * .02),
+                  child: Text('S',
+                      style: TextStyle(
+                          fontFamily: 'Georgia',
+                          fontWeight: FontWeight.w700,
+                          fontSize: l * .76,
+                          height: 1,
+                          color: Colors.white)),
+                ),
+              ),
+            ));
+          }
+          if (realOp > 0) hijos.add(Center(child: _real(l, realOp.toDouble())));
+          hijos.add(Positioned.fill(
+              child: CustomPaint(painter: _PintorBrillo(t: t, l: l))));
+          final p = _pildoraAsiste(t, l, ancho, alto);
+          if (p != null) hijos.add(p);
+          return Stack(clipBehavior: Clip.none, children: hijos);
+        },
+      ),
+    );
+  }
+
+  Widget _real(double l, double op) => Opacity(
+        opacity: op,
+        child: Container(
+          width: l,
+          height: l,
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [
+            BoxShadow(
+                color: _azul.withOpacity(.28),
+                blurRadius: 24,
+                offset: const Offset(0, 10))
+          ]),
+          child: Image.asset('assets/isotipo.png', width: l, height: l),
+        ),
+      );
+
+  Widget? _pastilla(double e, int i, double ancho, double alto) {
+    final (texto, azul, x, y) = _pastillas[i];
+    final d = .05 * (i % 5);
+    if (e < d) return null;
+    final tc = ((e - d) % 12) / 12;
+    double f, op, esc = 1;
+    if (tc < .13) {
+      f = 1 - .45 * Curves.easeInOut.transform(tc / .13);
+      op = math.min(1, tc / .03);
+    } else if (tc < .27) {
+      f = .55;
+      op = 1;
+    } else if (tc < .33) {
+      final q = (tc - .27) / .06;
+      f = .55 * (1 - q);
+      esc = 1 - .8 * q;
+      op = 1 - q;
+    } else {
+      return null;
+    }
+    return Positioned(
+      left: ancho / 2 + x * f - 60,
+      top: alto / 2 + y * f - 12,
+      width: 120,
+      height: 24,
+      child: Center(
+        child: Opacity(
+          opacity: op.clamp(0.0, 1.0).toDouble(),
+          child: Transform.scale(
+            scale: esc,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+              decoration: BoxDecoration(
+                color: azul ? _azul : _verdeLogo,
+                borderRadius: BorderRadius.circular(99),
+                boxShadow: const [
+                  BoxShadow(
+                      color: Color(0x40102040), blurRadius: 10, offset: Offset(0, 4))
+                ],
+              ),
+              child: Text(texto,
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget? _pildoraAsiste(double t, double l, double ancho, double alto) {
+    if (t < .72) return null;
+    final q = Curves.easeOutBack.transform(_tramo(t, .72, .80));
+    final op = t < .96 ? _tramo(t, .72, .77) : 1 - _tramo(t, .96, 1);
+    final dx = 30 * (1 - q), dy = -45 * (1 - q);
+    return Positioned(
+      left: ancho / 2 + l * .30 + dx,
+      top: alto / 2 + l * .28 + dy,
+      child: Opacity(
+        opacity: op,
+        child: Transform.scale(
+          scale: .4 + .6 * q,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(colors: [_verde, _azul]),
+              borderRadius: BorderRadius.circular(99),
+              border: Border.all(color: Colors.white, width: 2),
+              boxShadow: const [
+                BoxShadow(
+                    color: Color(0x66005FA4), blurRadius: 12, offset: Offset(0, 4))
+              ],
+            ),
+            child: const Text('Asiste',
+                style: TextStyle(
+                    color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PintorLogo extends CustomPainter {
+  final double t, e, l, opConstruccion;
+  _PintorLogo(
+      {required this.t, required this.e, required this.l, required this.opConstruccion});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = l / 2;
+    // Anillos que laten (desde los 2,9 s, cada 3,6 s)
+    for (final (retardo, color) in [
+      (2.9, const Color(0xFF7FA8EC)),
+      (4.1, const Color(0xFF7FA8EC)),
+      (5.3, const Color(0xFF8FD07A)),
+    ]) {
+      if (e < retardo) continue;
+      final p = ((e - retardo) % 3.6) / 3.6;
+      canvas.drawCircle(
+          c,
+          r * (1 + .6 * p),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = color.withOpacity(.7 * (1 - p)));
+    }
+    // Puntos en órbita
+    if (e > 2.9) {
+      final op = _tramo(e, 2.9, 3.5);
+      final ang = (e - 2.9) / 20 * 2 * math.pi;
+      const colores = [_azul, _verdeLogo, Color(0xFF7FA8EC), Color(0xFF8FD07A)];
+      for (var i = 0; i < 4; i++) {
+        final a = ang + i * math.pi / 2 - math.pi / 2;
+        canvas.drawCircle(
+            c + Offset(math.cos(a), math.sin(a)) * (r * 1.3),
+            l * .025,
+            Paint()..color = colores[i].withOpacity(op));
+      }
+    }
+    // Las dos mitades que llegan desde los lados
+    if (opConstruccion > 0) {
+      final p = Curves.easeOutCubic.transform(_tramo(t, .29, .40));
+      final op = _tramo(t, .29, .35) * opConstruccion;
+      if (op > 0) {
+        for (final (azul, lado) in [(true, -1.0), (false, 1.0)]) {
+          canvas.save();
+          canvas.translate(c.dx + lado * l * .35 * (1 - p), c.dy);
+          canvas.rotate(-35 * math.pi / 180 * (1 - p));
+          canvas.scale(.6 + .4 * p);
+          final rect = Rect.fromCircle(center: Offset.zero, radius: r);
+          final camino = Path()
+            ..addArc(rect, azul ? 3 * math.pi / 4 : -math.pi / 4, math.pi)
+            ..close();
+          canvas.drawPath(
+              camino, Paint()..color = (azul ? _azul : _verdeLogo).withOpacity(op));
+          canvas.restore();
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PintorLogo o) => true;
+}
+
+class _PintorBrillo extends CustomPainter {
+  final double t, l;
+  _PintorBrillo({required this.t, required this.l});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (t < .61 || t > .72) return;
+    final p = _tramo(t, .61, .71);
+    final c = size.center(Offset.zero);
+    final rect = Rect.fromCircle(center: c, radius: l / 2);
+    canvas.save();
+    canvas.clipPath(Path()..addOval(rect));
+    final x = rect.left + rect.width * (1.5 - 2.1 * p);
+    final banda = Rect.fromLTWH(x - l * .4, rect.top, l * .8, rect.height);
+    canvas.drawRect(
+        banda,
+        Paint()
+          ..shader = const LinearGradient(
+            colors: [Color(0x00FFFFFF), Color(0xA6FFFFFF), Color(0x00FFFFFF)],
+          ).createShader(banda));
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _PintorBrillo o) => true;
+}
+
+/// Botón pequeño con borde (Copiar, WhatsApp, Clave nueva).
+class AsisteBotonChico extends StatelessWidget {
+  final IconData icono;
+  final String texto;
+  final VoidCallback? alPulsar;
+  final bool verde;
+
+  const AsisteBotonChico(
+      {Key? key,
+      required this.icono,
+      required this.texto,
+      this.alPulsar,
+      this.verde = false})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final color = verde ? const Color(0xFF1F7A3A) : _azul;
+    return Material(
+      color: verde ? const Color(0xFFEFFAF1) : const Color(0xFFF1F7FD),
+      borderRadius: BorderRadius.circular(8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: alPulsar,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+                color: verde ? const Color(0xFFCDEBD3) : const Color(0xFFCFE0F2)),
+          ),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icono, size: 15, color: color),
+            const SizedBox(width: 5),
+            Text(texto,
+                style: TextStyle(
+                    fontSize: 12.5, fontWeight: FontWeight.w600, color: color)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+/// Agrupa el ID de tres en tres: 153872668 → 153 872 668.
+String asisteAgruparCodigo(String id) {
+  final limpio = id.replaceAll(' ', '');
+  if (limpio.isEmpty || int.tryParse(limpio) == null) return id;
+  final b = StringBuffer();
+  for (var i = 0; i < limpio.length; i++) {
+    if (i > 0 && (limpio.length - i) % 3 == 0) b.write(' ');
+    b.write(limpio[i]);
+  }
+  return b.toString();
+}
+
+/// La portada del cliente (alternativa C): logo animado, código, clave,
+/// botones y «Pedir ayuda». El técnico entra por el enlace de abajo.
+class AsistePortadaVista extends StatelessWidget {
+  final String codigo;
+  final String clave;
+  final bool claveDeUnUso;
+  final Widget estado;
+  final bool animar;
+  final Duration inicioAnimacion;
+  final String version;
+  final VoidCallback? alCopiar;
+  final VoidCallback? alWhatsApp;
+  final VoidCallback? alNuevaClave;
+  final VoidCallback? alPedirAyuda;
+  final VoidCallback? alSoyTecnico;
+  final VoidCallback? alCodigoFuente;
+
+  const AsistePortadaVista({
+    Key? key,
+    required this.codigo,
+    required this.clave,
+    required this.claveDeUnUso,
+    required this.estado,
+    required this.version,
+    this.animar = true,
+    this.inicioAnimacion = Duration.zero,
+    this.alCopiar,
+    this.alWhatsApp,
+    this.alNuevaClave,
+    this.alPedirAyuda,
+    this.alSoyTecnico,
+    this.alCodigoFuente,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: RadialGradient(
+          center: Alignment(0, -1.2),
+          radius: 1.3,
+          colors: [Color(0xFFDCECFB), Color(0xFFF6F9FD)],
+        ),
+      ),
+      child: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              child: Center(
+                child: Column(
+                  children: [
+                    ClipRect(
+                        child: AsisteLogoAnimado(
+                            animar: animar, inicio: inicioAnimacion)),
+                    const Text('Soporte remoto SacfinPro',
+                        style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            color: _azulOscuro)),
+                    const SizedBox(height: 3),
+                    const Text('Dele estos dos datos al técnico que le atiende',
+                        style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                    const SizedBox(height: 12),
+                    _tarjeta(),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: 460,
+                      height: 44,
+                      child: ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: _verde,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10)),
+                        ),
+                        icon: const Icon(Icons.headset_mic, size: 19),
+                        label: const Text('Pedir ayuda a SacfinPro',
+                            style: TextStyle(
+                                fontSize: 15, fontWeight: FontWeight.w700)),
+                        onPressed: alPedirAyuda,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    const Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.lock, size: 14, color: Color(0xFFC08A00)),
+                      SizedBox(width: 5),
+                      Text('Nadie entra sin estos datos o sin que usted lo apruebe.',
+                          style: TextStyle(fontSize: 12, color: _gris)),
+                    ]),
+                    const SizedBox(height: 10),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+            decoration: const BoxDecoration(
+              color: Color(0xB3FFFFFF),
+              border: Border(top: BorderSide(color: Color(0xFFE3E8EF))),
+            ),
+            child: Row(children: [
+              InkWell(
+                onTap: alCodigoFuente,
+                child: Text('Asiste $version · Código fuente (AGPL)',
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+              ),
+              const Spacer(),
+              InkWell(
+                onTap: alSoyTecnico,
+                child: const Text('Soy técnico: conectar a otro equipo ›',
+                    style: TextStyle(
+                        fontSize: 11.5,
+                        color: _azul,
+                        fontWeight: FontWeight.w600)),
+              ),
+            ]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _tarjeta() {
+    return Container(
+      width: 460,
+      padding: const EdgeInsets.fromLTRB(28, 14, 28, 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(color: Color(0x26003C78), blurRadius: 30, offset: Offset(0, 10))
+        ],
+      ),
+      child: Column(children: [
+        estado,
+        const SizedBox(height: 10),
+        const Text('SU CÓDIGO',
+            style: TextStyle(fontSize: 12, color: _gris, letterSpacing: .5)),
+        SelectableText(asisteAgruparCodigo(codigo),
+            style: const TextStyle(
+                fontSize: 42,
+                fontWeight: FontWeight.w700,
+                color: _azul,
+                letterSpacing: 1.5,
+                height: 1.15)),
+        const SizedBox(height: 8),
+        const Text('CLAVE',
+            style: TextStyle(fontSize: 12, color: _gris, letterSpacing: .5)),
+        SelectableText(claveDeUnUso ? clave : '••••••',
+            style: const TextStyle(
+                fontFamily: 'Consolas',
+                fontSize: 27,
+                fontWeight: FontWeight.w600,
+                letterSpacing: 4,
+                color: Color(0xFF0F1C2E))),
+        const SizedBox(height: 12),
+        Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
+          AsisteBotonChico(icono: Icons.copy, texto: 'Copiar', alPulsar: alCopiar),
+          AsisteBotonChico(
+              icono: Icons.chat, texto: 'WhatsApp', alPulsar: alWhatsApp, verde: true),
+          if (claveDeUnUso)
+            AsisteBotonChico(
+                icono: Icons.refresh, texto: 'Clave nueva', alPulsar: alNuevaClave),
+        ]),
+      ]),
+    );
+  }
+}

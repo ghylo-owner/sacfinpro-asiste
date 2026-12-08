@@ -25,6 +25,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:window_size/window_size.dart' as window_size;
 import '../widgets/button.dart';
 import '../../asiste/asiste_ui.dart';
+import '../../asiste/asiste_portada.dart';
 
 class DesktopHomePage extends StatefulWidget {
   const DesktopHomePage({Key? key}) : super(key: key);
@@ -60,6 +61,20 @@ class _DesktopHomePageState extends State<DesktopHomePage>
   Widget build(BuildContext context) {
     super.build(context);
     final isIncomingOnly = bind.isIncomingOnly();
+    // Asiste 1.2: portada del cliente; la pantalla de RustDesk queda para el técnico.
+    if (!isIncomingOnly && !bind.isOutgoingOnly()) {
+      return _buildBlock(
+          child: Obx(() => asisteModoTecnico.value
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    buildLeftPane(context),
+                    const VerticalDivider(width: 1),
+                    Expanded(child: buildRightPane(context)),
+                  ],
+                )
+              : const AsistePortada()));
+    }
     return _buildBlock(
         child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,11 +96,7 @@ class _DesktopHomePageState extends State<DesktopHomePage>
     final isOutgoingOnly = bind.isOutgoingOnly();
     final children = <Widget>[
       if (!isOutgoingOnly) buildPresetPasswordWarning(),
-      if (bind.isCustomClient())
-        Align(
-          alignment: Alignment.center,
-          child: loadPowered(context),
-        ),
+      // Asiste: sin «Con tecnología de RustDesk» aquí; el aviso AGPL va en el pie y en «Acerca de».
       Align(
         alignment: Alignment.center,
         child: loadLogo(),
