@@ -1,17 +1,21 @@
 // SacfinPro Asiste: piezas de la pantalla del cliente (mockup «Cliente», fase 1).
 // Código propio sobre RustDesk 1.5.4, misma licencia AGPL-3.0.
 
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 import '../consts.dart';
+import '../common.dart';
 import '../models/platform_model.dart';
 import '../models/state_model.dart';
 import '../models/server_model.dart';
 import 'asiste_portada.dart';
 
-const String kAsisteVersion = '1.2.0';
+const String kAsisteVersion = '1.2.1';
 const String kAsisteFuente = 'https://github.com/ghylo-owner/sacfinpro-asiste';
 const String kAsisteAyudaPorDefecto = 'https://sacfin-dashboard.vercel.app/soporte';
 
@@ -29,39 +33,90 @@ String asisteUrlAyuda() {
 }
 
 /// Estado de la conexión con el servidor, en palabras del cliente.
-class AsisteEstado extends StatelessWidget {
+/// Consulta el estado cada segundo por su cuenta: en RustDesk lo actualizaba la barra
+/// inferior de la pantalla del técnico, que la portada del cliente no muestra.
+/// Si el servicio está detenido, al tocarlo se inicia.
+class AsisteEstado extends StatefulWidget {
   const AsisteEstado({Key? key}) : super(key: key);
+
+  @override
+  State<AsisteEstado> createState() => _AsisteEstadoState();
+}
+
+class _AsisteEstadoState extends State<AsisteEstado> {
+  Timer? _reloj;
+  final _detenido = false.obs;
+
+  @override
+  void initState() {
+    super.initState();
+    _consultar();
+    _reloj = Timer.periodic(const Duration(seconds: 1), (_) => _consultar());
+  }
+
+  @override
+  void dispose() {
+    _reloj?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _consultar() async {
+    try {
+      final estado = jsonDecode(await bind.mainGetConnectStatus())
+          as Map<String, dynamic>;
+      final n = estado['status_num'] as int;
+      stateGlobal.svcStatus.value = n == 0
+          ? SvcStatus.connecting
+          : (n == 1 ? SvcStatus.ready : SvcStatus.notReady);
+      _detenido.value =
+          bind.mainGetOptionSync(key: kOptionStopService) == 'Y';
+      // Bloquea Ajustes mientras alguien ve la pantalla (lo hacía la barra del técnico).
+      final videos = estado['video_conn_count'];
+      if (videos is int) stateGlobal.videoConnCount.value = videos;
+    } catch (_) {
+      stateGlobal.svcStatus.value = SvcStatus.notReady;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Obx(() {
       final s = stateGlobal.svcStatus.value;
-      final listo = s == SvcStatus.ready;
+      final detenido = _detenido.value;
+      final listo = s == SvcStatus.ready && !detenido;
       final color = listo
           ? kAsisteVerde
-          : (s == SvcStatus.connecting ? kColorWarn : Colors.redAccent);
-      final texto = listo
-          ? 'Conectado'
-          : (s == SvcStatus.connecting ? 'Conectando…' : 'Sin conexión');
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withOpacity(0.12),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-            ),
-            const SizedBox(width: 6),
-            Text(texto,
-                style: TextStyle(
-                    fontSize: 12, color: color, fontWeight: FontWeight.w600)),
-          ],
+          : (s == SvcStatus.connecting && !detenido
+              ? kColorWarn
+              : Colors.redAccent);
+      final texto = detenido
+          ? 'Servicio detenido · toque para iniciar'
+          : (listo
+              ? 'Conectado'
+              : (s == SvcStatus.connecting ? 'Conectando…' : 'Sin conexión'));
+      return InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: detenido ? () => start_service(true) : null,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.12),
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+              ),
+              const SizedBox(width: 6),
+              Text(texto,
+                  style: TextStyle(
+                      fontSize: 12, color: color, fontWeight: FontWeight.w600)),
+            ],
+          ),
         ),
       );
     });
