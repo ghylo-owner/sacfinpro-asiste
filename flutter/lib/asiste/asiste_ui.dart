@@ -15,7 +15,7 @@ import '../models/state_model.dart';
 import '../models/server_model.dart';
 import 'asiste_portada.dart';
 
-const String kAsisteVersion = '1.2.3';
+const String kAsisteVersion = '1.3.0';
 const String kAsisteFuente = 'https://github.com/ghylo-owner/sacfinpro-asiste';
 const String kAsisteAyudaPorDefecto =
     'https://sacfin-dashboard.vercel.app/soporte';

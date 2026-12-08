@@ -17,6 +17,7 @@ import '../models/platform_model.dart';
 import '../models/server_model.dart';
 import 'asiste_portada_vista.dart';
 import 'asiste_ui.dart';
+import 'asiste_control.dart';
 
 const String _kOpcionModoTecnico = 'asiste-modo-tecnico';
 const String _kApiPorDefecto = 'https://ia.ghylo.net/asiste';
@@ -75,6 +76,7 @@ class _AsistePortadaState extends State<AsistePortada> {
     super.initState();
     _actualizar();
     _reloj = Timer.periodic(const Duration(seconds: 60), (_) => _actualizar());
+    AsisteControlIA.iniciar();
   }
 
   @override
@@ -145,12 +147,18 @@ class _AsistePortadaState extends State<AsistePortada> {
                   alPedirAyuda: () => launchUrlString(asisteUrlAyuda()),
                   alSoyTecnico: () => asisteCambiarModo(!tecnico),
                   modoTecnico: tecnico,
-                  tarjetaTecnico: AsisteTarjetaTecnico(
-                    miCodigo: id.text,
-                    estado: const AsisteEstado(),
-                    alConectar: (codigo) => connect(context, codigo),
-                    alArchivos: (codigo) =>
-                        connect(context, codigo, isFileTransfer: true),
+                  tarjetaTecnico: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AsisteTarjetaTecnico(
+                        miCodigo: id.text,
+                        estado: const AsisteEstado(),
+                        alConectar: (codigo) => connect(context, codigo),
+                        alArchivos: (codigo) =>
+                            connect(context, codigo, isFileTransfer: true),
+                      ),
+                      const _InterruptorAgente(),
+                    ],
                   ),
                   alCodigoFuente: () => launchUrlString(kAsisteFuente),
                   panelInferior: AsistePanelInferior(
@@ -238,6 +246,49 @@ class _EquiposAsisteState extends State<_EquiposAsiste> {
       equipos: lista,
       alConectar: (id) => connect(context, id),
       alArchivos: (id) => connect(context, id, isFileTransfer: true),
+    );
+  }
+}
+
+/// Permite que el agente de soporte (IA) maneje las sesiones de este técnico.
+class _InterruptorAgente extends StatefulWidget {
+  const _InterruptorAgente({Key? key}) : super(key: key);
+
+  @override
+  State<_InterruptorAgente> createState() => _InterruptorAgenteState();
+}
+
+class _InterruptorAgenteState extends State<_InterruptorAgente> {
+  @override
+  Widget build(BuildContext context) {
+    final activo = AsisteControlIA.habilitado;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () async {
+          await AsisteControlIA.cambiar(!activo);
+          if (mounted) setState(() {});
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(activo ? Icons.smart_toy : Icons.smart_toy_outlined,
+                size: 15,
+                color: activo ? kAsisteVerde : const Color(0xFF94A3B8)),
+            const SizedBox(width: 6),
+            Text(
+                activo
+                    ? 'Agente de soporte IA: activo'
+                    : 'Agente de soporte IA: apagado (toque para activar)',
+                style: TextStyle(
+                    fontSize: 11.5,
+                    color: activo
+                        ? const Color(0xFF2F7D20)
+                        : const Color(0xFF64748B))),
+          ]),
+        ),
+      ),
     );
   }
 }

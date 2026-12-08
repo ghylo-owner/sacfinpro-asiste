@@ -49,6 +49,7 @@ import 'package:flutter_hbb/generated_bridge.dart'
     if (dart.library.html) 'package:flutter_hbb/web/bridge.dart';
 import 'package:flutter_hbb/native/custom_cursor.dart'
     if (dart.library.html) 'package:flutter_hbb/web/custom_cursor.dart';
+import 'package:flutter_hbb/asiste/asiste_control_ganchos.dart';
 
 typedef HandleMsgBox = Function(Map<String, dynamic> evt, String id);
 typedef ReconnectHandle = Function(OverlayDialogManager, SessionID, bool);
@@ -488,6 +489,21 @@ class FfiModel with ChangeNotifier {
     timerScreenshot?.cancel();
     timerScreenshot = null;
     final msg = evt['msg'] ?? '';
+    // Asiste: captura pedida por el agente de soporte, se guarda sin diálogo.
+    final esperada = asisteTomarCaptura(sessionId.toString());
+    if (esperada != null) {
+      if (msg.isNotEmpty) {
+        esperada.listo.completeError(msg);
+      } else {
+        bind
+            .sessionHandleScreenshot(
+                sessionId: sessionId, action: '0:${esperada.ruta}')
+            .then((r) => r.isEmpty
+                ? esperada.listo.complete(esperada.ruta)
+                : esperada.listo.completeError(r));
+      }
+      return;
+    }
     final msgBoxType = 'custom-nook-nocancel-hasclose';
     final msgBoxTitle = 'Take screenshot';
     final dialogManager = parent.target!.dialogManager;
@@ -888,6 +904,8 @@ class FfiModel with ChangeNotifier {
 
   /// Handle the message box event based on [evt] and [id].
   handleMsgBox(Map<String, dynamic> evt, SessionID sessionId, String peerId) {
+    asisteUltimoAviso[sessionId.toString()] =
+        '${evt['title'] ?? ''}: ${evt['text'] ?? ''}';
     if (parent.target == null) return;
     final dialogManager = parent.target!.dialogManager;
     final type = evt['type'];

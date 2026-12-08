@@ -22,6 +22,7 @@ import 'package:bot_toast/bot_toast.dart';
 
 import '../../common/widgets/dialog.dart';
 import '../../models/platform_model.dart';
+import '../../asiste/asiste_control.dart';
 
 class _MenuTheme {
   static const Color blueColor = MyTheme.button;
@@ -555,6 +556,16 @@ class _ConnectionTabPageState extends State<ConnectionTabPage> {
       }
     } else if (call.method == kWindowEventSetFullscreen) {
       stateGlobal.setFullscreen(call.arguments == 'true');
+    } else if (call.method == kAsisteControlMetodo) {
+      // Asiste: orden del agente de soporte (control por IA)
+      return await asisteControlEnVentana(call.arguments, (codigo) {
+        for (final t in tabController.state.value.tabs) {
+          if (t.key == codigo && t.page is RemotePage) {
+            return (t.page as RemotePage).ffi;
+          }
+        }
+        return null;
+      }, (codigo) => tabController.closeBy(codigo));
     }
     _update_remote_count();
     return returnValue;
