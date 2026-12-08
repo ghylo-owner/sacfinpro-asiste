@@ -18,6 +18,7 @@ SERVIDOR = "179.236.225.18"       # servidor propio (hbbs/hbbr) en el VPS
 LLAVE = "lWJX7LpPqUsczyyhvRa7sqrdWMR+yRDHZkNzldA73rk="
 FUENTE = "https://github.com/ghylo-owner/sacfinpro-asiste"
 AZUL = "005FA4"
+API = "https://ia.ghylo.net/asiste"   # historial de conexiones (soporte_ia/asiste/api)
 
 TEXTOS = [
     ("libs/hbb_common/src/config.rs",
@@ -66,6 +67,18 @@ TEXTOS = [
      'OriginalFilename = "rustdesk.exe"', f'OriginalFilename = "{APP}.exe"'),
     ("libs/portable/Cargo.toml",
      'FileDescription = "RustDesk Remote Desktop"', 'FileDescription = "SacfinPro Asiste - soporte remoto"'),
+    # 1.1.0: ID propio. RustDesk arma el ID con la tarjeta de red; sin esto, Asiste y un
+    # RustDesk oficial en la misma PC tienen el mismo ID y el servidor confunde a cuál entregar.
+    ("libs/hbb_common/src/config.rs",
+     "                }\n                id &= 0x1FFFFFFF;\n",
+     "                }\n                id ^= 0x0A5F_1C3E; // SacfinPro Asiste: ID distinto del de RustDesk\n                id &= 0x1FFFFFFF;\n"),
+    # 1.1.0: historial de conexiones incorporado (antes se ponía a mano «api-server»)
+    ("src/common.rs",
+     '    "https://admin.rustdesk.com".to_owned()\n}', f'    "{API}".to_owned()\n}}'),
+    # 1.1.0: sin el aviso «configure su propio servidor» (ya usamos el nuestro)
+    ("flutter/lib/desktop/pages/connection_page.dart",
+     "            if (!isIncomingOnly) setupServerWidget(),\n",
+     "            // SacfinPro Asiste: sin aviso de servidor propio\n"),
 ]
 
 ARCHIVOS = [

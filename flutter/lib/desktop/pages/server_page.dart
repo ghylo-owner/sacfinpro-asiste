@@ -21,6 +21,7 @@ import '../../common/widgets/chat_page.dart';
 import '../../models/file_model.dart';
 import '../../models/platform_model.dart';
 import '../../models/server_model.dart';
+import '../../asiste/asiste_ui.dart';
 
 /// Set only by this window's own close control, and only once the user has confirmed. Any other
 /// way the window can go - a session logout closing every window, the window manager, a native
@@ -373,7 +374,14 @@ Widget buildConnectionCard(Client client) {
                 client.type_() == ClientType.terminal ||
                 client.disconnected
             ? Offstage()
-            : _PrivilegeBoard(client: client),
+            : (!client.authorized && client.type_() == ClientType.remote)
+                ? AsistePermisos(
+                    client: client,
+                    canModify: bind.mainGetBuildinOption(
+                            key: kOptionEnablePermChangeInAcceptWindow) !=
+                        'N',
+                    alPulsar: (cb) => checkClickTime(client.id, cb))
+                : _PrivilegeBoard(client: client),
         Expanded(
           child: Align(
             alignment: Alignment.bottomCenter,
@@ -430,7 +438,13 @@ class _CmHeaderState extends State<_CmHeader>
   Client get client => widget.client;
 
   final _time = 0.obs;
+  final _espera = 0.obs;
   Timer? _timer;
+
+  bool get _pideAprobacion =>
+      !client.authorized &&
+      !client.disconnected &&
+      gFFI.serverModel.approveMode != 'password';
 
   @override
   void initState() {
@@ -438,6 +452,12 @@ class _CmHeaderState extends State<_CmHeader>
     _timer = Timer.periodic(Duration(seconds: 1), (_) {
       if (client.authorized && !client.disconnected) {
         _time.value = _time.value + 1;
+      } else if (_pideAprobacion) {
+        _espera.value = _espera.value + 1;
+        if (_espera.value == kAsisteSegundosAprobacion) {
+          // Asiste: nadie respondió, se rechaza sola
+          bind.cmCloseConnection(connId: client.id);
+        }
       }
     });
     // Call onSelected in post frame callback, since we cannot guarantee that the callback will not call setState.
@@ -462,8 +482,8 @@ class _CmHeaderState extends State<_CmHeader>
           begin: Alignment.topRight,
           end: Alignment.bottomLeft,
           colors: [
-            Color(0xff00bfe1),
-            Color(0xff0071ff),
+            Color(0xff3f9a2c),
+            Color(0xff005fa4),
           ],
         ),
       ),
@@ -537,9 +557,16 @@ class _CmHeaderState extends State<_CmHeader>
                           ? client.disconnected
                               ? translate("Disconnected")
                               : translate("Connected")
-                          : "${translate("Request access to your device")}...",
+                          : "quiere conectarse a su equipo",
                       style: TextStyle(color: Colors.white),
                     ).marginOnly(right: 8.0),
+                    if (_pideAprobacion)
+                      Obx(
+                        () => Text(
+                          "(se rechaza sola en ${max(0, kAsisteSegundosAprobacion - _espera.value)} s)",
+                          style: TextStyle(color: Colors.white70),
+                        ),
+                      ),
                     if (client.authorized)
                       Obx(
                         () => Text(
@@ -1040,7 +1067,7 @@ class _CmControlPanel extends StatelessWidget {
               child: buildButton(context,
                   color: Colors.redAccent,
                   onClick: handleDisconnect,
-                  text: 'Disconnect',
+                  text: 'Terminar sesión',
                   icon: Icon(
                     Icons.link_off_rounded,
                     color: Colors.white,
@@ -1111,7 +1138,7 @@ class _CmControlPanel extends StatelessWidget {
                         handleAccept(context);
                         windowManager.minimize();
                       },
-                      text: 'Accept',
+                      text: 'Permitir',
                       textColor: Colors.white,
                     ),
                   ],
@@ -1123,7 +1150,7 @@ class _CmControlPanel extends StatelessWidget {
                 color: Colors.transparent,
                 border: Border.all(color: Colors.grey),
                 onClick: handleDisconnect,
-                text: 'Cancel',
+                text: 'Rechazar',
                 textColor: null,
               ),
             ),

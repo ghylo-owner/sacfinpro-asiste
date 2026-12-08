@@ -8,7 +8,7 @@ on:
       version:
         description: "Versión de Asiste (para el nombre del archivo y la etiqueta)"
         required: true
-        default: "1.0.0"
+        default: "1.1.0"
   push:
     tags:
       - "asiste-*"
@@ -25,12 +25,37 @@ permissions:
   contents: write
 
 jobs:
+  # Revisión rápida (~1 min): si falla, no se gastan los 40 min de compilación.
+  verificar:
+    name: Verificar antes de compilar
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Marca idempotente, archivos en git y rutas del empaquetador
+        shell: bash
+        run: |
+          set -e
+          python3 asiste/aplicar_marca.py
+          python3 asiste/aplicar_marca.py | tee /tmp/segunda.txt
+          grep -q "resumen: 0 aplicados ahora" /tmp/segunda.txt
+          test "$(git ls-files 'asiste/marca/*.png' | wc -l)" -ge 6
+          test -f flutter/lib/asiste/asiste_ui.dart
+          test -f libs/portable/generate.py
+          grep -q 'mv ../../rustdesk/rustdesk.exe ../../rustdesk/SacfinProAsiste.exe' .github/workflows/asiste-windows.yml
+          grep -q 'ia.ghylo.net/asiste' src/common.rs
+          grep -q '0x0A5F_1C3E' libs/hbb_common/src/config.rs
+
   generate-bridge:
+    needs: verificar
     uses: ./.github/workflows/bridge.yml
     with:
       use-cache: true
 
   build-topmost:
+    needs: verificar
     uses: ./.github/workflows/third-party-RustDeskTempTopMostWindow.yml
     with:
       upload-artifact: true
