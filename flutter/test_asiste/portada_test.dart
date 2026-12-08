@@ -35,6 +35,16 @@ Widget _app(bool animar) => MaterialApp(
           alCopiar: () {},
           alWhatsApp: () {},
           alNuevaClave: () {},
+          panelInferior: AsistePanelInferior(
+            alActualizar: () {},
+            equipos: const Center(child: Text('(lista de equipos de RustDesk)')),
+            sesiones: [
+              AsisteSesion(inicio: DateTime(2026, 12, 7, 21, 40), duracionSeg: 77, tecnico: 'Ana Torres', tipo: 'Control remoto', resultado: 'Correcta'),
+              AsisteSesion(inicio: DateTime(2026, 12, 7, 20, 38), duracionSeg: 63, tecnico: 'Administrador', tipo: 'Control remoto', resultado: 'Correcta'),
+              AsisteSesion(inicio: DateTime(2026, 12, 7, 20, 33), duracionSeg: 30, tecnico: 'Sin identificar', tipo: '', resultado: 'No autorizada'),
+              AsisteSesion(inicio: DateTime(2026, 12, 6, 16, 5), duracionSeg: 1520, tecnico: 'Carlos Pérez', tipo: 'Archivos', resultado: 'Correcta'),
+            ],
+          ),
           estado: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(

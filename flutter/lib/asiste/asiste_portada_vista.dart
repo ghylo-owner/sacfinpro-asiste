@@ -12,16 +12,16 @@ const Color _verde = Color(0xFF3F9A2C);
 const Color _verdeLogo = Color(0xFF6CB359);
 const Color _gris = Color(0xFF64748B);
 
-/// Pastillas que vuelan hacia el logo: (texto, azul?, x, y) en píxeles desde el centro.
-const List<(String, bool, double, double)> _pastillas = [
-  ('Pantalla', true, 0, -68),
-  ('Archivos', false, 116, -48),
-  ('Chat', true, 164, 0),
-  ('Seguridad', false, 116, 48),
-  ('Historial', true, 0, 68),
-  ('Técnico', false, -116, 48),
-  ('Diagnóstico', true, -164, 0),
-  ('Tickets', false, -116, -48),
+/// Pastillas que vuelan hacia el logo, repartidas en círculo: (texto, azul?).
+const List<(String, bool)> _pastillas = [
+  ('Pantalla', true),
+  ('Archivos', false),
+  ('Chat', true),
+  ('Seguridad', false),
+  ('Historial', true),
+  ('Técnico', false),
+  ('Diagnóstico', true),
+  ('Tickets', false),
 ];
 
 double _tramo(double t, double a, double b) =>
@@ -36,8 +36,18 @@ class AsisteLogoAnimado extends StatefulWidget {
   final bool animar;
   final Duration inicio;
 
+  final double radio;
+  final double ancho;
+  final double alto;
+
   const AsisteLogoAnimado(
-      {Key? key, this.tamano = 92, this.animar = true, this.inicio = Duration.zero})
+      {Key? key,
+      this.tamano = 130,
+      this.radio = 215,
+      this.ancho = 380,
+      this.alto = 340,
+      this.animar = true,
+      this.inicio = Duration.zero})
       : super(key: key);
 
   @override
@@ -51,7 +61,8 @@ class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
   @override
   void initState() {
     super.initState();
-    _ctl = AnimationController(vsync: this, duration: const Duration(seconds: 12));
+    _ctl =
+        AnimationController(vsync: this, duration: const Duration(seconds: 12));
     if (widget.animar) _ctl.repeat();
   }
 
@@ -77,8 +88,8 @@ class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
   @override
   Widget build(BuildContext context) {
     final l = widget.tamano;
-    final ancho = l + 2 * 190;
-    final alto = l + 56;
+    final ancho = widget.ancho;
+    final alto = widget.alto;
     return SizedBox(
       width: ancho,
       height: alto,
@@ -90,9 +101,8 @@ class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
           }
           final e = _seg;
           final t = (e % 12) / 12;
-          final realOp = t < .04
-              ? 1 - t / .04
-              : (t < .53 ? 0.0 : _tramo(t, .53, .60));
+          final realOp =
+              t < .04 ? 1 - t / .04 : (t < .53 ? 0.0 : _tramo(t, .53, .60));
           final buildOp = t < .54 ? 1.0 : 1 - _tramo(t, .54, .60);
           final hijos = <Widget>[];
           for (var i = 0; i < _pastillas.length; i++) {
@@ -101,7 +111,8 @@ class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
           }
           hijos.add(Positioned.fill(
             child: CustomPaint(
-                painter: _PintorLogo(t: t, e: e, l: l, opConstruccion: buildOp)),
+                painter:
+                    _PintorLogo(t: t, e: e, l: l, opConstruccion: buildOp)),
           ));
           if (buildOp > 0) {
             final s = _tramo(t, .39, .53);
@@ -148,20 +159,23 @@ class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
       );
 
   Widget? _pastilla(double e, int i, double ancho, double alto) {
-    final (texto, azul, x, y) = _pastillas[i];
+    final (texto, azul) = _pastillas[i];
+    final ang = i * 2 * math.pi / _pastillas.length;
+    final x = math.sin(ang) * widget.radio;
+    final y = -math.cos(ang) * widget.radio;
     final d = .05 * (i % 5);
     if (e < d) return null;
     final tc = ((e - d) % 12) / 12;
     double f, op, esc = 1;
     if (tc < .13) {
-      f = 1 - .45 * Curves.easeInOut.transform(tc / .13);
+      f = 1 - .38 * Curves.easeInOut.transform(tc / .13);
       op = math.min(1, tc / .03);
     } else if (tc < .27) {
-      f = .55;
+      f = .62;
       op = 1;
     } else if (tc < .33) {
       final q = (tc - .27) / .06;
-      f = .55 * (1 - q);
+      f = .62 * (1 - q);
       esc = 1 - .8 * q;
       op = 1 - q;
     } else {
@@ -184,7 +198,9 @@ class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
                 borderRadius: BorderRadius.circular(99),
                 boxShadow: const [
                   BoxShadow(
-                      color: Color(0x40102040), blurRadius: 10, offset: Offset(0, 4))
+                      color: Color(0x40102040),
+                      blurRadius: 10,
+                      offset: Offset(0, 4))
                 ],
               ),
               child: Text(texto,
@@ -219,12 +235,16 @@ class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
               border: Border.all(color: Colors.white, width: 2),
               boxShadow: const [
                 BoxShadow(
-                    color: Color(0x66005FA4), blurRadius: 12, offset: Offset(0, 4))
+                    color: Color(0x66005FA4),
+                    blurRadius: 12,
+                    offset: Offset(0, 4))
               ],
             ),
             child: const Text('Asiste',
                 style: TextStyle(
-                    color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800)),
           ),
         ),
       ),
@@ -235,7 +255,10 @@ class _AsisteLogoAnimadoState extends State<AsisteLogoAnimado>
 class _PintorLogo extends CustomPainter {
   final double t, e, l, opConstruccion;
   _PintorLogo(
-      {required this.t, required this.e, required this.l, required this.opConstruccion});
+      {required this.t,
+      required this.e,
+      required this.l,
+      required this.opConstruccion});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -264,10 +287,8 @@ class _PintorLogo extends CustomPainter {
       const colores = [_azul, _verdeLogo, Color(0xFF7FA8EC), Color(0xFF8FD07A)];
       for (var i = 0; i < 4; i++) {
         final a = ang + i * math.pi / 2 - math.pi / 2;
-        canvas.drawCircle(
-            c + Offset(math.cos(a), math.sin(a)) * (r * 1.3),
-            l * .025,
-            Paint()..color = colores[i].withOpacity(op));
+        canvas.drawCircle(c + Offset(math.cos(a), math.sin(a)) * (r * 1.3),
+            l * .025, Paint()..color = colores[i].withOpacity(op));
       }
     }
     // Las dos mitades que llegan desde los lados
@@ -284,8 +305,8 @@ class _PintorLogo extends CustomPainter {
           final camino = Path()
             ..addArc(rect, azul ? 3 * math.pi / 4 : -math.pi / 4, math.pi)
             ..close();
-          canvas.drawPath(
-              camino, Paint()..color = (azul ? _azul : _verdeLogo).withOpacity(op));
+          canvas.drawPath(camino,
+              Paint()..color = (azul ? _azul : _verdeLogo).withOpacity(op));
           canvas.restore();
         }
       }
@@ -352,7 +373,8 @@ class AsisteBotonChico extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-                color: verde ? const Color(0xFFCDEBD3) : const Color(0xFFCFE0F2)),
+                color:
+                    verde ? const Color(0xFFCDEBD3) : const Color(0xFFCFE0F2)),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Icon(icono, size: 15, color: color),
@@ -395,6 +417,7 @@ class AsistePortadaVista extends StatelessWidget {
   final VoidCallback? alPedirAyuda;
   final VoidCallback? alSoyTecnico;
   final VoidCallback? alCodigoFuente;
+  final Widget? panelInferior;
 
   const AsistePortadaVista({
     Key? key,
@@ -411,6 +434,7 @@ class AsistePortadaVista extends StatelessWidget {
     this.alPedirAyuda,
     this.alSoyTecnico,
     this.alCodigoFuente,
+    this.panelInferior,
   }) : super(key: key);
 
   @override
@@ -423,95 +447,144 @@ class AsistePortadaVista extends StatelessWidget {
           colors: [Color(0xFFDCECFB), Color(0xFFF6F9FD)],
         ),
       ),
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              child: Center(
-                child: Column(
-                  children: [
-                    ClipRect(
-                        child: AsisteLogoAnimado(
-                            animar: animar, inicio: inicioAnimacion)),
-                    const Text('Soporte remoto SacfinPro',
-                        style: TextStyle(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: _azulOscuro)),
-                    const SizedBox(height: 3),
-                    const Text('Dele estos dos datos al técnico que le atiende',
-                        style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
-                    const SizedBox(height: 12),
-                    _tarjeta(),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: 460,
-                      height: 44,
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _verde,
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: const Icon(Icons.headset_mic, size: 19),
-                        label: const Text('Pedir ayuda a SacfinPro',
-                            style: TextStyle(
-                                fontSize: 15, fontWeight: FontWeight.w700)),
-                        onPressed: alPedirAyuda,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.lock, size: 14, color: Color(0xFFC08A00)),
-                      SizedBox(width: 5),
-                      Text('Nadie entra sin estos datos o sin que usted lo apruebe.',
-                          style: TextStyle(fontSize: 12, color: _gris)),
-                    ]),
-                    const SizedBox(height: 10),
-                  ],
+      child: LayoutBuilder(builder: (context, caja) {
+        // Con espacio suficiente, abajo van el historial y los equipos.
+        final conPanel = panelInferior != null && caja.maxHeight >= 520;
+        return Column(
+          children: [
+            if (conPanel) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Center(child: _superior(true)),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                  child: panelInferior!,
                 ),
               ),
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
-            decoration: const BoxDecoration(
-              color: Color(0xB3FFFFFF),
-              border: Border(top: BorderSide(color: Color(0xFFE3E8EF))),
-            ),
-            child: Row(children: [
-              InkWell(
-                onTap: alCodigoFuente,
-                child: Text('Asiste $version · Código fuente (AGPL)',
-                    style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+            ] else
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, c2) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: c2.maxHeight),
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: _superior(false),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ),
-              const Spacer(),
-              InkWell(
-                onTap: alSoyTecnico,
-                child: const Text('Soy técnico: conectar a otro equipo ›',
-                    style: TextStyle(
-                        fontSize: 11.5,
-                        color: _azul,
-                        fontWeight: FontWeight.w600)),
-              ),
-            ]),
-          ),
-        ],
-      ),
+            _pie(),
+          ],
+        );
+      }),
     );
   }
 
-  Widget _tarjeta() {
+  Widget _superior(bool compacto) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          ClipRect(
+              child: AsisteLogoAnimado(
+                  animar: animar,
+                  inicio: inicioAnimacion,
+                  tamano: compacto ? 108 : 130,
+                  radio: compacto ? 190 : 215,
+                  alto: compacto ? 262 : 340)),
+          const SizedBox(height: 2),
+          const Text('Soporte remoto SacfinPro',
+              style: TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                  color: _azulOscuro)),
+          const SizedBox(height: 2),
+          const Text('Dele estos dos datos al técnico\nque le atiende',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: Color(0xFF475569))),
+        ]),
+        const SizedBox(width: 18),
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          _tarjeta(compacto),
+          SizedBox(height: compacto ? 10 : 12),
+          SizedBox(
+            width: 370,
+            height: compacto ? 40 : 44,
+            child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _verde,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10)),
+              ),
+              icon: const Icon(Icons.headset_mic, size: 19),
+              label: const Text('Pedir ayuda a SacfinPro',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+              onPressed: alPedirAyuda,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const SizedBox(
+            width: 370,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              Icon(Icons.lock, size: 14, color: Color(0xFFC08A00)),
+              SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                    'Nadie entra sin estos datos o sin que usted lo apruebe.',
+                    style: TextStyle(fontSize: 12, color: _gris)),
+              ),
+            ]),
+          ),
+        ]),
+      ],
+    );
+  }
+
+  Widget _pie() {
     return Container(
-      width: 460,
-      padding: const EdgeInsets.fromLTRB(28, 14, 28, 16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 7),
+      decoration: const BoxDecoration(
+        color: Color(0xB3FFFFFF),
+        border: Border(top: BorderSide(color: Color(0xFFE3E8EF))),
+      ),
+      child: Row(children: [
+        InkWell(
+          onTap: alCodigoFuente,
+          child: Text('Asiste $version · Código fuente (AGPL)',
+              style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
+        ),
+        const Spacer(),
+        InkWell(
+          onTap: alSoyTecnico,
+          child: const Text('Soy técnico: conectar a otro equipo ›',
+              style: TextStyle(
+                  fontSize: 11.5, color: _azul, fontWeight: FontWeight.w600)),
+        ),
+      ]),
+    );
+  }
+
+  Widget _tarjeta(bool compacto) {
+    return Container(
+      width: 370,
+      padding: compacto
+          ? const EdgeInsets.fromLTRB(20, 10, 20, 12)
+          : const EdgeInsets.fromLTRB(20, 16, 20, 18),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
-          BoxShadow(color: Color(0x26003C78), blurRadius: 30, offset: Offset(0, 10))
+          BoxShadow(
+              color: Color(0x26003C78), blurRadius: 30, offset: Offset(0, 10))
         ],
       ),
       child: Column(children: [
@@ -538,13 +611,225 @@ class AsistePortadaVista extends StatelessWidget {
                 color: Color(0xFF0F1C2E))),
         const SizedBox(height: 12),
         Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
-          AsisteBotonChico(icono: Icons.copy, texto: 'Copiar', alPulsar: alCopiar),
           AsisteBotonChico(
-              icono: Icons.chat, texto: 'WhatsApp', alPulsar: alWhatsApp, verde: true),
+              icono: Icons.copy, texto: 'Copiar', alPulsar: alCopiar),
+          AsisteBotonChico(
+              icono: Icons.chat,
+              texto: 'WhatsApp',
+              alPulsar: alWhatsApp,
+              verde: true),
           if (claveDeUnUso)
             AsisteBotonChico(
-                icono: Icons.refresh, texto: 'Clave nueva', alPulsar: alNuevaClave),
+                icono: Icons.refresh,
+                texto: 'Clave nueva',
+                alPulsar: alNuevaClave),
         ]),
+      ]),
+    );
+  }
+}
+
+/// Una sesión de soporte recibida por este equipo (viene del servidor de Asiste).
+class AsisteSesion {
+  final DateTime inicio;
+  final int? duracionSeg;
+  final String tecnico;
+  final String tipo;
+  final String resultado;
+
+  const AsisteSesion(
+      {required this.inicio,
+      this.duracionSeg,
+      required this.tecnico,
+      required this.tipo,
+      required this.resultado});
+
+  factory AsisteSesion.desdeJson(Map<String, dynamic> j) => AsisteSesion(
+        inicio:
+            DateTime.tryParse('${j['inicio']}')?.toLocal() ?? DateTime.now(),
+        duracionSeg: j['duracion_s'] is int ? j['duracion_s'] as int : null,
+        tecnico: '${j['tecnico_nombre'] ?? ''}'.isNotEmpty
+            ? '${j['tecnico_nombre']}'
+            : ('${j['tecnico_id'] ?? ''}'.isNotEmpty
+                ? 'Técnico ${j['tecnico_id']}'
+                : 'Sin identificar'),
+        tipo: '${j['tipo_texto'] ?? ''}',
+        resultado: '${j['resultado'] ?? ''}',
+      );
+}
+
+String _dosDig(int n) => n.toString().padLeft(2, '0');
+
+String asisteDuracion(int? s) {
+  if (s == null) return '—';
+  if (s < 60) return '$s s';
+  final m = s ~/ 60;
+  if (m < 60) return '$m min ${s % 60} s';
+  return '${m ~/ 60} h ${m % 60} min';
+}
+
+/// Panel inferior de la portada: «Historial de soporte» y «Equipos».
+class AsistePanelInferior extends StatefulWidget {
+  final List<AsisteSesion>? sesiones; // null: cargando
+  final String? error;
+  final Widget equipos;
+  final VoidCallback? alActualizar;
+
+  const AsistePanelInferior(
+      {Key? key,
+      required this.sesiones,
+      required this.equipos,
+      this.error,
+      this.alActualizar})
+      : super(key: key);
+
+  @override
+  State<AsistePanelInferior> createState() => _AsistePanelInferiorState();
+}
+
+class _AsistePanelInferiorState extends State<AsistePanelInferior> {
+  int _pestana = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: const [
+          BoxShadow(
+              color: Color(0x1A0F2850), blurRadius: 6, offset: Offset(0, 1))
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(children: [
+        Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: Color(0xFFEEF2F7)))),
+          child: Row(children: [
+            _tab(0, Icons.history, 'Historial de soporte'),
+            const SizedBox(width: 18),
+            _tab(1, Icons.computer, 'Equipos'),
+            const Spacer(),
+            if (_pestana == 0 && widget.alActualizar != null)
+              InkWell(
+                onTap: widget.alActualizar,
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(Icons.refresh, size: 17, color: _gris),
+                ),
+              ),
+          ]),
+        ),
+        Expanded(child: _pestana == 0 ? _historial() : widget.equipos),
+      ]),
+    );
+  }
+
+  Widget _tab(int i, IconData icono, String texto) {
+    final activa = _pestana == i;
+    return InkWell(
+      onTap: () => setState(() => _pestana = i),
+      child: Container(
+        height: 36,
+        decoration: BoxDecoration(
+          border: Border(
+              bottom: BorderSide(
+                  color: activa ? _azul : Colors.transparent, width: 2)),
+        ),
+        child: Row(children: [
+          Icon(icono, size: 16, color: activa ? _azul : _gris),
+          const SizedBox(width: 6),
+          Text(texto,
+              style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: activa ? FontWeight.w700 : FontWeight.w500,
+                  color: activa ? _azul : _gris)),
+        ]),
+      ),
+    );
+  }
+
+  Widget _historial() {
+    final l = widget.sesiones;
+    if (l == null) {
+      return const Center(
+          child: Text('Cargando historial…',
+              style: TextStyle(fontSize: 12.5, color: _gris)));
+    }
+    if (l.isEmpty) {
+      return Center(
+          child: Text(
+              widget.error ??
+                  'Aquí verá cada vez que un técnico de SacfinPro atienda este equipo.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12.5, color: _gris)));
+    }
+    return ListView.separated(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      itemCount: l.length,
+      separatorBuilder: (_, __) =>
+          const Divider(height: 1, color: Color(0xFFF1F4F8)),
+      itemBuilder: (_, i) => _fila(l[i]),
+    );
+  }
+
+  Widget _fila(AsisteSesion s) {
+    final ok = s.resultado == 'Correcta';
+    final enCurso = s.resultado == 'En curso' || s.resultado == 'Esperando';
+    final color = ok
+        ? const Color(0xFF2F7D20)
+        : (enCurso ? const Color(0xFF005FA4) : const Color(0xFFB42318));
+    final inicial = s.tecnico.isNotEmpty ? s.tecnico[0].toUpperCase() : '?';
+    final f = s.inicio;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Row(children: [
+        CircleAvatar(
+          radius: 13,
+          backgroundColor: const Color(0xFFE8F1FA),
+          child: Text(inicial,
+              style: const TextStyle(
+                  fontSize: 12, fontWeight: FontWeight.w700, color: _azul)),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 3,
+          child: Text(s.tecnico,
+              overflow: TextOverflow.ellipsis,
+              style:
+                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+        ),
+        Expanded(
+          flex: 3,
+          child: Text(
+              '${_dosDig(f.day)}/${_dosDig(f.month)}/${f.year} ${_dosDig(f.hour)}:${_dosDig(f.minute)}',
+              style: const TextStyle(fontSize: 12.5, color: _gris)),
+        ),
+        Expanded(
+          flex: 2,
+          child: Text(s.tipo.isEmpty ? '—' : s.tipo,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12.5, color: _gris)),
+        ),
+        SizedBox(
+          width: 80,
+          child: Text(asisteDuracion(s.duracionSeg),
+              style: const TextStyle(fontSize: 12.5, color: _gris)),
+        ),
+        Container(
+          width: 96,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          decoration: BoxDecoration(
+              color: color.withOpacity(.10),
+              borderRadius: BorderRadius.circular(20)),
+          child: Text(s.resultado,
+              style: TextStyle(
+                  fontSize: 11.5, fontWeight: FontWeight.w600, color: color)),
+        ),
       ]),
     );
   }

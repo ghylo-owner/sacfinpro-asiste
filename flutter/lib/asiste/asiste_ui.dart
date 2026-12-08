@@ -17,7 +17,8 @@ import 'asiste_portada.dart';
 
 const String kAsisteVersion = '1.2.1';
 const String kAsisteFuente = 'https://github.com/ghylo-owner/sacfinpro-asiste';
-const String kAsisteAyudaPorDefecto = 'https://sacfin-dashboard.vercel.app/soporte';
+const String kAsisteAyudaPorDefecto =
+    'https://sacfin-dashboard.vercel.app/soporte';
 
 /// Segundos que espera la ventana de aprobación antes de rechazar sola.
 const int kAsisteSegundosAprobacion = 60;
@@ -62,14 +63,13 @@ class _AsisteEstadoState extends State<AsisteEstado> {
 
   Future<void> _consultar() async {
     try {
-      final estado = jsonDecode(await bind.mainGetConnectStatus())
-          as Map<String, dynamic>;
+      final estado =
+          jsonDecode(await bind.mainGetConnectStatus()) as Map<String, dynamic>;
       final n = estado['status_num'] as int;
       stateGlobal.svcStatus.value = n == 0
           ? SvcStatus.connecting
           : (n == 1 ? SvcStatus.ready : SvcStatus.notReady);
-      _detenido.value =
-          bind.mainGetOptionSync(key: kOptionStopService) == 'Y';
+      _detenido.value = bind.mainGetOptionSync(key: kOptionStopService) == 'Y';
       // Bloquea Ajustes mientras alguien ve la pantalla (lo hacía la barra del técnico).
       final videos = estado['video_conn_count'];
       if (videos is int) stateGlobal.videoConnCount.value = videos;
@@ -165,8 +165,8 @@ class AsistePedirAyuda extends StatelessWidget {
           style: ElevatedButton.styleFrom(
             backgroundColor: kAsisteVerde,
             foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8)),
+            shape:
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
           icon: const Icon(Icons.support_agent, size: 18),
           label: const Text('Pedir ayuda'),
@@ -191,7 +191,9 @@ class AsistePie extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Text('‹ Pantalla del cliente',
               style: TextStyle(
-                  fontSize: 12, color: kAsisteAzul, fontWeight: FontWeight.w600)),
+                  fontSize: 12,
+                  color: kAsisteAzul,
+                  fontWeight: FontWeight.w600)),
         ),
       ),
       InkWell(
