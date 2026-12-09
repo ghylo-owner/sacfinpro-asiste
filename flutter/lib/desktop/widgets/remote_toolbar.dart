@@ -628,6 +628,8 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
   @override
   initState() {
     super.initState();
+    _AsisteFichaMenu.abrirAlConectar(
+        widget.ffi.sessionId.toString(), widget.id);
 
     final cached = _cachedToolbarDockingOptions(widget.ffi.sessionId);
     final multiEdgeEnabled =
@@ -3009,14 +3011,24 @@ class _AsisteFichaMenu extends StatelessWidget {
   final String id;
   const _AsisteFichaMenu({Key? key, required this.id}) : super(key: key);
 
+  static final Set<String> _abiertas = {};
+
+  static void abrir(String id) => launchUrlString(
+      '$kAsisteFicha${Uri.encodeQueryComponent(id.replaceAll(' ', ''))}',
+      mode: LaunchMode.externalApplication);
+
+  /// Una vez por sesión, al conectarse, si el técnico lo activó en Ajustes › General.
+  static void abrirAlConectar(String sesion, String id) {
+    if (isWeb || !mainGetLocalBoolOptionSync(kAsisteOpcionFichaAuto)) return;
+    if (_abiertas.add(sesion)) abrir(id);
+  }
+
   @override
   Widget build(BuildContext context) {
     return _IconMenuButton(
       icon: const Icon(Icons.badge_outlined, color: Colors.white, size: 18),
       tooltip: 'Ficha del equipo',
-      onPressed: () => launchUrlString(
-          '$kAsisteFicha${Uri.encodeQueryComponent(id.replaceAll(' ', ''))}',
-          mode: LaunchMode.externalApplication),
+      onPressed: () => abrir(id),
       color: _ToolbarTheme.blueColor,
       hoverColor: _ToolbarTheme.hoverBlueColor,
     );

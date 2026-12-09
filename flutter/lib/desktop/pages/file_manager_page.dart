@@ -22,6 +22,7 @@ import 'package:flutter_hbb/web/dummy.dart'
 
 import '../../consts.dart';
 import '../../desktop/widgets/material_mod_popup_menu.dart' as mod_menu;
+import '../../asiste/asiste_archivos_vista.dart';
 import '../../common.dart';
 import '../../models/model.dart';
 import '../../models/platform_model.dart';
@@ -165,9 +166,15 @@ class _FileManagerPageState extends State<FileManagerPage>
     super.build(context);
     return Overlay(key: _overlayKeyState.key, initialEntries: [
       OverlayEntry(builder: (_) {
-        return willPopScope(Scaffold(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          body: Row(
+        final tema = asisteTemaArchivos(Theme.of(context));
+        return willPopScope(Theme(
+          data: tema,
+          child: Scaffold(
+          backgroundColor: tema.scaffoldBackgroundColor,
+          body: Column(children: [
+            AsisteCabeceraArchivos(codigo: widget.id),
+            Expanded(
+                child: Row(
             children: [
               if (!isWeb)
                 Flexible(
@@ -180,8 +187,8 @@ class _FileManagerPageState extends State<FileManagerPage>
                       model.remoteController, _ffi, _mouseFocusScope))),
               Flexible(flex: 2, child: statusList())
             ],
-          ),
-        ));
+          ))]),
+        )));
       })
     ]);
   }
@@ -374,29 +381,7 @@ class _FileManagerPageState extends State<FileManagerPage>
           padding: const EdgeInsets.all(8.0),
           child: Obx(
             () => jobController.jobTable.isEmpty
-                ? generateCard(
-                    Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          SvgPicture.asset(
-                            "assets/transfer.svg",
-                            colorFilter: svgColor(
-                                Theme.of(context).tabBarTheme.labelColor),
-                            height: 40,
-                          ).paddingOnly(bottom: 10),
-                          Text(
-                            translate("No transfers in progress"),
-                            textAlign: TextAlign.center,
-                            textScaler: TextScaler.linear(1.20),
-                            style: TextStyle(
-                                color:
-                                    Theme.of(context).tabBarTheme.labelColor),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
+                ? generateCard(const AsisteSinTransferencias())
                 : statusListView(jobController.jobTable),
           )),
     );
@@ -480,8 +465,9 @@ class _FileManagerViewState extends State<FileManagerView> {
   Widget build(BuildContext context) {
     _handleColumnPorportions();
     return Container(
-      margin: const EdgeInsets.all(16.0),
-      padding: const EdgeInsets.all(8.0),
+      margin: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+      padding: const EdgeInsets.all(12.0),
+      decoration: asisteMarcoArchivos(context, isLocal),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -560,15 +546,10 @@ class _FileManagerViewState extends State<FileManagerView> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      Container(
-                          width: 50,
-                          height: 50,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.all(Radius.circular(8)),
-                            color: MyTheme.accent,
-                          ),
-                          padding: EdgeInsets.all(8.0),
-                          child: FutureBuilder<String>(
+                      Expanded(
+                          child: AsisteEquipoArchivos(
+                              local: isLocal,
+                              icono: FutureBuilder<String>(
                               future: bind.sessionGetPlatform(
                                   sessionId: _ffi.sessionId,
                                   isRemote: !isLocal),
@@ -583,11 +564,7 @@ class _FileManagerViewState extends State<FileManagerView> {
                                         .labelColor,
                                   );
                                 }
-                              })),
-                      Text(isLocal
-                              ? translate("Local Computer")
-                              : translate("Remote Computer"))
-                          .marginOnly(left: 8.0)
+                              }))),
                     ],
                   ),
                   preferredSize: Size(double.infinity, 70))

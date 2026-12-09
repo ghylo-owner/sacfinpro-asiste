@@ -28,6 +28,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 import '../../asiste/asiste_ajustes_vista.dart';
+import '../../asiste/asiste_sesion_vista.dart' show kAsisteOpcionFichaAuto;
 import '../../asiste/asiste_sin_atencion.dart';
 
 const double _kTabWidth = 210;
@@ -548,6 +549,12 @@ class _GeneralState extends State<_General> {
         _OptionCheckBox(context, 'Adaptive bitrate', kOptionEnableAbr),
       if (!isWeb) wallpaper(),
       if (!isWeb && !incomingOnly) ...[
+        _OptionCheckBox(
+          context,
+          'Soy técnico: abrir la ficha del equipo al conectarme',
+          kAsisteOpcionFichaAuto,
+          isServer: false,
+        ),
         _OptionCheckBox(
           context,
           'Open connection in new tab',

@@ -2759,8 +2759,14 @@ impl VideoHandler {
         if start {
             self.recorder = Recorder::new(RecorderContext {
                 server: false,
-                id,
+                #[cfg(not(any(target_os = "android", target_os = "ios")))]
+                dir: crate::asiste_monitor::recording_dir(
+                    crate::ui_interface::video_save_directory(false),
+                    &id,
+                ),
+                #[cfg(any(target_os = "android", target_os = "ios"))]
                 dir: crate::ui_interface::video_save_directory(false),
+                id,
                 display_idx,
                 camera,
                 tx: None,

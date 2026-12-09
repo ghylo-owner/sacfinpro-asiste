@@ -4225,9 +4225,9 @@ pub fn asiste_use_installed(portable_is_newer: bool) -> Option<bool> {
         let text = wide_string(
             "Este equipo tiene instalada una versión anterior de SacfinPro Asiste.
 
-             ¿Actualizarla ahora? Windows pedirá permiso de administrador.
+¿Actualizarla ahora? Windows pedirá permiso de administrador.
 
-             Si elige No, se abre la versión instalada.",
+Si elige No, se abre la versión instalada.",
         );
         let caption = wide_string("SacfinPro Asiste");
         let answer = unsafe {

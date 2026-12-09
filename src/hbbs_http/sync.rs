@@ -339,6 +339,9 @@ const BLOCKED_CONFIG_OPTIONS: &[&str] = &[
     keys::OPTION_WINDOWS_SERVICE_VIDEO_SAVE_DIRECTORY,
     "stop-service",
     "reg_recovery",
+    // Asiste: only the customer turns on the support access, never the server.
+    "asiste-acceso-soporte",
+    "asiste-acceso-estado",
 ];
 
 fn filter_config_options(options: &mut HashMap<String, String>) {

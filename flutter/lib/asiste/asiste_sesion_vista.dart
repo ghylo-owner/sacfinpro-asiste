@@ -19,6 +19,9 @@ const Color kAsisteBarraGris = Color(0xFF64748B);
 /// Ficha del equipo en el panel de Asiste (pide la clave del panel).
 const String kAsisteFicha = 'https://ia.ghylo.net/asiste/ficha?id=';
 
+/// Opción local del técnico («allow-»: apagada mientras no la marque).
+const String kAsisteOpcionFichaAuto = 'allow-asiste-ficha-auto';
+
 /// Etiqueta corta en español para cada botón de la barra (según su texto de ayuda).
 String? asisteEtiquetaBarra(String ayuda) {
   switch (ayuda) {
