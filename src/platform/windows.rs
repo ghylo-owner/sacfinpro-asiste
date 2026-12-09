@@ -4214,6 +4214,50 @@ pub fn try_kill_broker() {
         .spawn());
 }
 
+/// SacfinPro Asiste: the installed service only accepts IPC from its own executable, so a portable
+/// copy opened on an installed machine would show no password. Opens the installed one instead.
+/// `None`: keep going; `Some(true)`: show the install page to update; `Some(false)`: handed off, exit.
+pub fn asiste_use_installed(portable_is_newer: bool) -> Option<bool> {
+    if !is_installed() || is_cur_exe_the_installed() {
+        return None;
+    }
+    if portable_is_newer {
+        let text = wide_string(
+            "Este equipo tiene instalada una versión anterior de SacfinPro Asiste.
+
+             ¿Actualizarla ahora? Windows pedirá permiso de administrador.
+
+             Si elige No, se abre la versión instalada.",
+        );
+        let caption = wide_string("SacfinPro Asiste");
+        let answer = unsafe {
+            MessageBoxW(
+                null_mut(),
+                text.as_ptr(),
+                caption.as_ptr(),
+                MB_YESNO | MB_ICONQUESTION | MB_SETFOREGROUND,
+            )
+        };
+        if answer == IDYES {
+            return Some(true);
+        }
+    }
+    let (_, _, _, exe) = get_install_info();
+    match std::process::Command::new(&exe)
+        .env_remove(PORTABLE_APPNAME_RUNTIME_ENV_KEY)
+        .spawn()
+    {
+        Ok(child) => {
+            unsafe { AllowSetForegroundWindow(child.id()) };
+            Some(false)
+        }
+        Err(err) => {
+            log::error!("Failed to open the installed Asiste {exe}: {err}");
+            None
+        }
+    }
+}
+
 pub fn message_box(text: &str) {
     let mut text = text.to_owned();
     let nodialog = std::env::var("NO_DIALOG").unwrap_or_default() == "Y";

@@ -153,6 +153,19 @@ pub fn core_main() -> Option<CoreMainAction> {
     if args.contains(&"--noinstall".to_string()) {
         args.clear();
     }
+    #[cfg(windows)]
+    if args.is_empty() && !_is_elevate && !_is_run_as_system {
+        match crate::platform::asiste_use_installed(
+            crate::ui_interface::is_installed_lower_version(),
+        ) {
+            Some(true) => {
+                args.push("--install".to_owned());
+                flutter_args.push("--install".to_string());
+            }
+            Some(false) => return None,
+            None => {}
+        }
+    }
     // The portable wrapper injects `--install` when its name ends with `install.exe`,
     // including `no-install.exe`. Drop the argument instead of exiting so disabled
     // clients can continue running as portable applications.
