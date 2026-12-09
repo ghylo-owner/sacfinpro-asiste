@@ -18,6 +18,7 @@ import '../models/server_model.dart';
 import 'asiste_portada_vista.dart';
 import 'asiste_ui.dart';
 import 'asiste_control.dart';
+import 'asiste_salud.dart';
 
 const String _kOpcionModoTecnico = 'asiste-modo-tecnico';
 const String _kApiPorDefecto = 'https://ia.ghylo.net/asiste';
@@ -77,6 +78,7 @@ class _AsistePortadaState extends State<AsistePortada> {
     _actualizar();
     _reloj = Timer.periodic(const Duration(seconds: 60), (_) => _actualizar());
     AsisteControlIA.iniciar();
+    AsisteSalud.iniciar();
   }
 
   @override

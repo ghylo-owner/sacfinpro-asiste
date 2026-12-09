@@ -16,6 +16,9 @@ const Color kAsisteBarraAzul = _azul;
 const Color kAsisteBarraRojo = _rojo;
 const Color kAsisteBarraGris = Color(0xFF64748B);
 
+/// Ficha del equipo en el panel de Asiste (pide la clave del panel).
+const String kAsisteFicha = 'https://ia.ghylo.net/asiste/ficha?id=';
+
 /// Etiqueta corta en español para cada botón de la barra (según su texto de ayuda).
 String? asisteEtiquetaBarra(String ayuda) {
   switch (ayuda) {
@@ -44,6 +47,8 @@ String? asisteEtiquetaBarra(String ayuda) {
       return 'Grabar';
     case 'Stop session recording':
       return 'Detener';
+    case 'Ficha del equipo':
+      return 'Ficha';
     case 'Close':
       return 'Salir';
   }

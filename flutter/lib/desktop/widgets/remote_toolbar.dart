@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher_string.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hbb/common/widgets/audio_input.dart';
 import 'package:flutter_hbb/common/widgets/dialog.dart';
@@ -857,6 +858,7 @@ class _RemoteToolbarState extends State<RemoteToolbar> {
       toolbarItems.add(_VoiceCallMenu(id: widget.id, ffi: widget.ffi));
     }
     if (!isWeb) toolbarItems.add(_RecordMenu());
+    if (!isWeb) toolbarItems.add(_AsisteFichaMenu(id: widget.id));
     toolbarItems.add(_CloseMenu(id: widget.id, ffi: widget.ffi));
     final toolbarBorderRadius = BorderRadius.all(Radius.circular(14.0));
     // innerAxis: how the toolbar icons themselves flow.
@@ -2998,6 +3000,25 @@ class _RecordMenu extends StatelessWidget {
       hoverColor: recordingModel.start
           ? _ToolbarTheme.hoverRedColor
           : _ToolbarTheme.hoverBlueColor,
+    );
+  }
+}
+
+/// SacfinPro Asiste: abre en el navegador la ficha del equipo (contexto, salud, historial).
+class _AsisteFichaMenu extends StatelessWidget {
+  final String id;
+  const _AsisteFichaMenu({Key? key, required this.id}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return _IconMenuButton(
+      icon: const Icon(Icons.badge_outlined, color: Colors.white, size: 18),
+      tooltip: 'Ficha del equipo',
+      onPressed: () => launchUrlString(
+          '$kAsisteFicha${Uri.encodeQueryComponent(id.replaceAll(' ', ''))}',
+          mode: LaunchMode.externalApplication),
+      color: _ToolbarTheme.blueColor,
+      hoverColor: _ToolbarTheme.hoverBlueColor,
     );
   }
 }

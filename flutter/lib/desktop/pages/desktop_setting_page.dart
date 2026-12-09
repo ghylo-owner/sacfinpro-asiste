@@ -28,6 +28,7 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 import '../../asiste/asiste_ajustes_vista.dart';
+import '../../asiste/asiste_sin_atencion.dart';
 
 const double _kTabWidth = 210;
 const double _kTabHeight = 42;
@@ -405,6 +406,8 @@ class _GeneralState extends State<_General> {
       controller: scrollController,
       children: [
         if (!isWeb) service(),
+        if (isWindows && !bind.isOutgoingOnly())
+          AsisteSinAtencion(modelo: gFFI.serverModel),
         theme(),
         _Card(title: 'Language', children: [language()]),
         if (!isWeb) hwcodec(),
