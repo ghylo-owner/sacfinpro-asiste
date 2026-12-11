@@ -103,6 +103,11 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # La imagen de Windows de GitHub ya no trae unzip y flutter-action lo necesita (falló el 11/12/2026).
+      - name: Instalar unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+
       - name: Install flutter
         uses: subosito/flutter-action@2783a3f08e1baf891508463f8c6653c258246225 # v2.12.0
         with:
