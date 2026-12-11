@@ -1431,6 +1431,7 @@ impl Client {
         let direct_failures = interface.get_lch().read().unwrap().direct_failures;
         let mut connect_timeout = 0;
         const MIN: u64 = 1000;
+        const ASISTE_PUNCH_TIMEOUT_CON_RELEVO: u64 = 5_000;
         if is_local || peer_nat_type == NatType::SYMMETRIC {
             connect_timeout = MIN;
         } else {
@@ -1443,7 +1444,13 @@ impl Client {
                         my_nat_type = crate::get_nat_type(100).await;
                     }
                     if my_nat_type == NatType::ASYMMETRIC as i32 {
-                        connect_timeout = CONNECT_TIMEOUT;
+                        // Asiste: con relevo disponible no se esperan los 18 s completos: el
+                        // enlace directo suele lograrse en menos de 1 s (74 ms en la prueba del
+                        // 11/12/2026) y, si falla, el técnico esperaba 18,5 s antes del relevo.
+                        connect_timeout = (punch_time_used * 6).max(ASISTE_PUNCH_TIMEOUT_CON_RELEVO);
+                        if connect_timeout > CONNECT_TIMEOUT {
+                            connect_timeout = CONNECT_TIMEOUT;
+                        }
                         if direct_failures > 0 {
                             connect_timeout = punch_time_used * 6;
                         }
@@ -3958,9 +3965,9 @@ impl LoginConfigHandler {
     }
 
     pub fn get_conn_token(&self) -> Option<String> {
-        if self.password.is_empty() {
-            return None;
-        }
+        // Asiste: el token se entrega aunque la sesión se aprobara por clic (sin clave), para que
+        // «Transferir archivo» use el mismo identificador de sesión y el cliente no tenga que
+        // aprobar otra vez.
         serde_json::to_string(&ConnToken {
             password: self.password.clone(),
             password_source: self.password_source.clone(),

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/scheduler.dart';
@@ -958,9 +959,31 @@ class _RemotePageState extends State<RemotePage>
     );
   }
 
+  /// Asiste: soltar archivos del Explorador del técnico sobre la pantalla remota los pega allí.
+  Widget _asisteZonaSoltar(Widget child) {
+    if (!isWindows || isWeb) return child;
+    return DropTarget(
+      onDragDone: (detail) async {
+        final rutas = detail.files
+            .map((f) => f.path)
+            .where((p) => p.isNotEmpty)
+            .toList();
+        if (rutas.isEmpty) return;
+        final ok = await _ffi.inputModel
+            .asisteSoltarArchivos(rutas, detail.globalPosition);
+        showToast(ok
+            ? (rutas.length == 1
+                ? 'Pegando el archivo en el equipo remoto…'
+                : 'Pegando ${rutas.length} elementos en el equipo remoto…')
+            : 'No se pudo pasar el archivo. Pruebe con Ctrl+C y Ctrl+V.');
+      },
+      child: child,
+    );
+  }
+
   Widget getBodyForDesktop(BuildContext context) {
     var paints = <Widget>[
-      MouseRegion(
+      _asisteZonaSoltar(MouseRegion(
         onEnter: (evt) {
           if (!isWeb) bind.hostStopSystemKeyPropagate(stopped: false);
         },
@@ -992,7 +1015,7 @@ class _RemotePageState extends State<RemotePage>
             );
           }),
         ),
-      )
+      ))
     ];
 
     if (!_ffi.canvasModel.cursorEmbedded) {

@@ -2069,6 +2069,10 @@ class RustdeskImpl {
     return false;
   }
 
+  bool mainAsistePonerArchivos({required List<String> rutas, dynamic hint}) {
+    return false;
+  }
+
   bool mainClipCursor(
       {required int left,
       required int top,

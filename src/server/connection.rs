@@ -1948,7 +1948,11 @@ impl Connection<'_> {
         if self.authorized {
             return true;
         }
-        if self.require_2fa.is_some() && !self.is_recent_session(true) && !self.from_switch {
+        if self.require_2fa.is_some()
+            && !self.is_recent_session(true)
+            && !self.from_switch
+            && !self.is_file_transfer_of_approved_session()
+        {
             self.require_2fa.as_ref().map(|totp| {
                 let bot = crate::auth_2fa::TelegramBot::get();
                 let bot = match bot {
@@ -2808,6 +2812,22 @@ impl Connection<'_> {
         false
     }
 
+    /// Asiste: conexión de archivos de una sesión de control que ya está aprobada y activa.
+    /// La reconoce por la clave de sesión completa (equipo, nombre e identificador de sesión);
+    /// el identificador es un número aleatorio de 64 bits que solo conoce el técnico de esa
+    /// sesión y viaja cifrado. Sin esa sesión activa, vale lo de siempre (clave o clic).
+    fn is_file_transfer_of_approved_session(&self) -> bool {
+        if self.file_transfer.is_none() || self.lr.session_id == 0 {
+            return false;
+        }
+        let key = self.session_key();
+        AUTHED_CONNS
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|c| c.conn_type == AuthConnType::Remote && c.session_key == key)
+    }
+
     fn is_recent_session(&mut self, tfa: bool) -> bool {
         SESSIONS
             .lock()
@@ -3204,6 +3224,14 @@ impl Connection<'_> {
                 }
                 return true;
             } else if self.is_recent_session(false) {
+                if !self.send_logon_response_and_keep_alive().await {
+                    return false;
+                }
+                self.try_start_cm(lr.my_id.clone(), lr.my_name.clone(), self.authorized);
+            } else if lr.password.is_empty() && self.is_file_transfer_of_approved_session() {
+                // Asiste: «Transferir archivo» abierto desde una sesión que el cliente ya aprobó
+                // (por clic o con clave). La aprobación de esa sesión cubre sus archivos.
+                self.set_conn_audit_primary_auth(ConnAuditPrimaryAuth::Click);
                 if !self.send_logon_response_and_keep_alive().await {
                     return false;
                 }
@@ -6977,6 +7005,19 @@ fn start_wakelock_thread() -> std::sync::mpsc::Sender<(usize, usize)> {
         }
     });
     tx
+}
+
+/// Asiste: corta todas las sesiones remotas autorizadas de este equipo, como el botón «Desconectar» de la ventana del
+/// cliente (sin reintento automático del técnico). Devuelve cuántas cortó.
+pub fn asiste_cortar_todo() -> usize {
+    let conns = crate::server::AUTHED_CONNS.lock().unwrap();
+    let mut n = 0;
+    for c in conns.iter() {
+        if c.sender.send(Data::Close).is_ok() {
+            n += 1;
+        }
+    }
+    n
 }
 
 #[cfg(all(target_os = "windows", feature = "flutter"))]

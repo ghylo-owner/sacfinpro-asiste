@@ -60,6 +60,10 @@
 /* Largest range served in one request, here and by the unix file server (MAX_RANGE_READ in
  * serv_files.rs). Larger IStream reads are split into requests of this size. */
 #define WF_CLIPRDR_MAX_RANGE_READ (16u * 1024u * 1024u)
+/* Asiste: lectura anticipada. El Explorador lee en bloques pequeños y cada uno es una ida y vuelta por
+ * internet; pedir 2 MB de una vez reduce las esperas. 2 MB llegan en menos de los 30 s de espera
+ * aunque la conexión sea de 100 KB/s. */
+#define WF_CLIPRDR_READ_AHEAD (2u * 1024u * 1024u)
 static const WCHAR WF_CLIPRDR_SUPERSCRIPT_DIGITS[] = L"\x00B9\x00B2\x00B3";
 static const WCHAR WF_CLIPRDR_INVALID_FILE_NAME_CHARS[] = L"<>:\"|?*";
 
@@ -380,6 +384,9 @@ struct _CliprdrStream
 	UINT32 m_connID;
 	UINT32 m_streamId;   // unique CLIPRDR streamId; avoids leaking a heap pointer
 	UINT32 m_clipDataId; // id of the file list this stream was created from
+	BYTE *m_cache;          // Asiste: bloque leído por adelantado
+	ULONGLONG m_cacheOffset;
+	ULONG m_cacheSize;
 };
 typedef struct _CliprdrStream CliprdrStream;
 
@@ -599,23 +606,65 @@ static HRESULT STDMETHODCALLTYPE CliprdrStream_Read(IStream *This, void *pv, ULO
 	if (cb > WF_CLIPRDR_MAX_RANGE_READ)
 		return wf_cliprdr_stream_read_split(This, (BYTE *)pv, cb, pcbRead);
 
-	ret = cliprdr_send_request_filecontents(clipboard, instance->m_connID, instance->m_streamId,
-											instance->m_clipDataId, instance->m_lIndex,
-											FILECONTENTS_RANGE, instance->m_lOffset.HighPart,
-											instance->m_lOffset.LowPart, cb);
-
-	if (ret != CHANNEL_RC_OK)
+	/* Asiste: servir desde el bloque leído por adelantado. */
+	if (instance->m_cache && instance->m_lOffset.QuadPart >= instance->m_cacheOffset &&
+		instance->m_lOffset.QuadPart < instance->m_cacheOffset + instance->m_cacheSize)
 	{
-		free(clipboard->req_fdata);
-		clipboard->req_fdata = NULL;
-		return E_FAIL;
+		ULONG avail = (ULONG)(instance->m_cacheOffset + instance->m_cacheSize -
+							  instance->m_lOffset.QuadPart);
+		ULONG n = cb < avail ? cb : avail;
+		ULONG more = 0;
+		HRESULT hr = S_OK;
+		CopyMemory(pv, instance->m_cache + (instance->m_lOffset.QuadPart - instance->m_cacheOffset),
+				   n);
+		instance->m_lOffset.QuadPart += n;
+		*pcbRead = n;
+		if (n == cb)
+			return S_OK;
+		hr = CliprdrStream_Read(This, (BYTE *)pv + n, cb - n, &more);
+		*pcbRead = n + more;
+		if (FAILED(hr))
+			return hr;
+		return *pcbRead < cb ? S_FALSE : S_OK;
 	}
 
-	if (clipboard->req_fsize > cb)
 	{
-		free(clipboard->req_fdata);
-		clipboard->req_fdata = NULL;
-		return STG_E_READFAULT;
+		ULONGLONG remaining = instance->m_lSize.QuadPart - instance->m_lOffset.QuadPart;
+		ULONG want = cb > WF_CLIPRDR_READ_AHEAD ? cb : WF_CLIPRDR_READ_AHEAD;
+		if ((ULONGLONG)want > remaining)
+			want = (ULONG)remaining;
+		if (want < cb)
+			want = cb;
+
+		ret = cliprdr_send_request_filecontents(clipboard, instance->m_connID, instance->m_streamId,
+												instance->m_clipDataId, instance->m_lIndex,
+												FILECONTENTS_RANGE, instance->m_lOffset.HighPart,
+												instance->m_lOffset.LowPart, want);
+
+		if (ret != CHANNEL_RC_OK)
+		{
+			free(clipboard->req_fdata);
+			clipboard->req_fdata = NULL;
+			return E_FAIL;
+		}
+
+		if (clipboard->req_fsize > want)
+		{
+			free(clipboard->req_fdata);
+			clipboard->req_fdata = NULL;
+			return STG_E_READFAULT;
+		}
+
+		if (clipboard->req_fsize > cb)
+		{
+			/* Llegó más de lo pedido por el Explorador: guardar el bloque y servir desde él. */
+			free(instance->m_cache);
+			instance->m_cache = (BYTE *)clipboard->req_fdata;
+			instance->m_cacheOffset = instance->m_lOffset.QuadPart;
+			instance->m_cacheSize = clipboard->req_fsize;
+			clipboard->req_fdata = NULL;
+			return CliprdrStream_Read(This, pv, cb, pcbRead);
+		}
 	}
 
 	if (clipboard->req_fdata)
@@ -908,6 +957,8 @@ void CliprdrStream_Delete(CliprdrStream *instance)
 {
 	if (instance)
 	{
+		free(instance->m_cache);
+		instance->m_cache = NULL;
 		free(instance->iStream.lpVtbl);
 		instance->iStream.lpVtbl = NULL;
 		free(instance);

@@ -726,6 +726,13 @@ pub fn core_main() -> Option<CoreMainAction> {
                 }
             }
             return None;
+        } else if args[0] == "--asiste-cortar" {
+            // Asiste: «Detener todo» de SACFIN. No necesita administrador: el canal del servidor es del equipo.
+            match crate::ipc::asiste_cortar_sesiones() {
+                Ok(()) => println!("ok"),
+                Err(e) => println!("error: {e}"),
+            }
+            return None;
         } else if args[0] == "--cm" {
             // call connection manager to establish connections
             // meanwhile, return true to call flutter window to show control panel

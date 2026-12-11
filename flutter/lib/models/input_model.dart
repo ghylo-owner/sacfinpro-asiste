@@ -2021,6 +2021,29 @@ class InputModel {
     }
   }
 
+  /// Asiste: archivos del técnico soltados sobre la pantalla remota. Se dejan en el portapapeles
+  /// (como un Ctrl+C del Explorador), se hace clic donde se soltaron y se envía Ctrl+V al equipo
+  /// remoto, que los copia por la sincronización de portapapeles. Pisa el portapapeles del técnico.
+  Future<bool> asisteSoltarArchivos(List<String> rutas, Offset posicion) async {
+    if (!keyboardPerm || isViewCamera || isViewOnly || rutas.isEmpty) {
+      return false;
+    }
+    if (!bind.mainAsistePonerArchivos(rutas: rutas)) return false;
+    // El equipo remoto debe recibir la lista de archivos antes del Ctrl+V.
+    await Future.delayed(const Duration(milliseconds: 800));
+    handleMouse({'buttons': 0, 'type': _kMouseEventMove}, posicion);
+    handleMouse(
+        {'buttons': kPrimaryMouseButton, 'type': _kMouseEventDown}, posicion);
+    handleMouse(
+        {'buttons': kPrimaryMouseButton, 'type': _kMouseEventUp}, posicion);
+    await Future.delayed(const Duration(milliseconds: 150));
+    final antes = ctrl;
+    ctrl = true;
+    inputKey('VK_V');
+    ctrl = antes;
+    return true;
+  }
+
   void refreshMousePos() => handleMouse({
         'buttons': 0,
         'type': _kMouseEventMove,

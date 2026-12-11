@@ -1363,6 +1363,12 @@ pub fn main_set_input_source(session_id: SessionID, value: String) {
 /// - `false`: operation failed or not supported
 ///
 /// # Platform behavior
+/// Asiste: deja en el portapapeles los archivos soltados sobre la pantalla remota (ver
+/// `asiste_portapapeles`). Solo Windows; en otros sistemas devuelve `false`.
+pub fn main_asiste_poner_archivos(rutas: Vec<String>) -> SyncReturn<bool> {
+    SyncReturn(crate::asiste_portapapeles::poner_archivos(rutas))
+}
+
 /// - Windows/macOS/Linux: attempts to move the cursor to (x, y)
 /// - Android/iOS: no-op, always returns `false`
 pub fn main_set_cursor_position(x: i32, y: i32) -> SyncReturn<bool> {

@@ -380,6 +380,8 @@ pub enum Data {
     MouseMoveTime(i64),
     Authorize,
     Close,
+    /// Asiste: el cliente pulsó «Detener todo» en SACFIN: cortar todas las sesiones remotas.
+    AsisteCortar,
     #[cfg(windows)]
     SAS,
     UserSid(Option<u32>),
@@ -1273,6 +1275,10 @@ async fn handle(data: Data, stream: &mut Connection) {
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
         Data::CheckHwcodec => {
             scrap::hwcodec::start_check_process();
+        }
+        Data::AsisteCortar => {
+            let n = crate::server::asiste_cortar_todo();
+            log::info!("Asiste: el cliente cortó {} sesión(es) remota(s)", n);
         }
         #[cfg(feature = "hwcodec")]
         #[cfg(not(any(target_os = "android", target_os = "ios")))]
@@ -2293,6 +2299,12 @@ pub async fn connect_to_user_session(usid: Option<u32>) -> ResultType<()> {
     let mut stream = crate::ipc::connect_service(1000).await?;
     timeout(1000, stream.send(&crate::ipc::Data::UserSid(usid))).await??;
     Ok(())
+}
+
+/// Asiste: pide al servidor de este equipo que corte todas las sesiones remotas («Detener todo» de SACFIN).
+#[tokio::main(flavor = "current_thread")]
+pub async fn asiste_cortar_sesiones() -> ResultType<()> {
+    set_data_async(&Data::AsisteCortar).await
 }
 
 #[tokio::main(flavor = "current_thread")]
