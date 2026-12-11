@@ -43,9 +43,20 @@ class AsisteControlIA {
         '${Platform.pathSeparator}control_ia.json');
   }
 
+  /// Último error al abrir el servidor (se muestra en la portada).
+  static String ultimoError = '';
+  static Future<void>? _iniciando;
+
   /// Arranca el servidor si la opción está activa. Se puede llamar varias veces.
-  static Future<void> iniciar() async {
-    if (_servidor != null || !Platform.isWindows || !habilitado) return;
+  /// [forzar] no consulta la opción guardada (la acaba de activar el técnico).
+  static Future<void> iniciar({bool forzar = false}) {
+    if (_servidor != null || !Platform.isWindows) return Future.value();
+    if (!forzar && !habilitado) return Future.value();
+    // Portada e interruptor pueden pedirlo a la vez: un solo arranque.
+    return _iniciando ??= _arrancar().whenComplete(() => _iniciando = null);
+  }
+
+  static Future<void> _arrancar() async {
     final r = Random.secure();
     _token = List.generate(32, (_) => r.nextInt(256))
         .map((b) => b.toRadixString(16).padLeft(2, '0'))
@@ -59,11 +70,13 @@ class AsisteControlIA {
       try {
         s = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       } catch (e) {
-        debugPrint('Asiste control IA: no se pudo abrir el puerto: $e');
+        ultimoError = 'no se pudo abrir el puerto: $e';
+        debugPrint('Asiste control IA: $ultimoError');
         return;
       }
     }
     _servidor = s;
+    ultimoError = '';
     try {
       final f = _archivo();
       await f.parent.create(recursive: true);
@@ -74,7 +87,8 @@ class AsisteControlIA {
         'inicio': DateTime.now().toIso8601String(),
       }));
     } catch (e) {
-      debugPrint('Asiste control IA: no se pudo escribir control_ia.json: $e');
+      ultimoError = 'no se pudo escribir control_ia.json: $e';
+      debugPrint('Asiste control IA: $ultimoError');
     }
     s.listen(_atender, onError: (_) {});
   }
@@ -90,10 +104,12 @@ class AsisteControlIA {
   }
 
   static Future<void> cambiar(bool activar) async {
-    bind.mainSetLocalOption(
+    // mainSetLocalOption es asíncrona: sin await, iniciar() leía la opción todavía
+    // vacía y no abría el puerto, aunque la portada ya mostraba «activo» (1.5.5).
+    await bind.mainSetLocalOption(
         key: kAsisteOpcionControlIA, value: activar ? 'Y' : '');
     if (activar) {
-      await iniciar();
+      await iniciar(forzar: true);
     } else {
       await detener();
     }

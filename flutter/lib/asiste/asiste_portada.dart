@@ -262,14 +262,32 @@ class _InterruptorAgente extends StatefulWidget {
 
 class _InterruptorAgenteState extends State<_InterruptorAgente> {
   @override
+  void initState() {
+    super.initState();
+    // Es const: la portada no lo redibuja. Al terminar el arranque, mostrar si quedó activo.
+    AsisteControlIA.iniciar().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final activo = AsisteControlIA.habilitado;
+    final habilitado = AsisteControlIA.habilitado;
+    // «activo» solo si el servidor de control escucha de verdad.
+    final activo = habilitado && AsisteControlIA.activo;
+    final sinArrancar = habilitado && !AsisteControlIA.activo;
     return Padding(
       padding: const EdgeInsets.only(top: 4),
-      child: InkWell(
+      child: Tooltip(
+        message: sinArrancar ? AsisteControlIA.ultimoError : '',
+        child: InkWell(
         borderRadius: BorderRadius.circular(8),
         onTap: () async {
-          await AsisteControlIA.cambiar(!activo);
+          if (sinArrancar) {
+            await AsisteControlIA.iniciar(forzar: true);
+          } else {
+            await AsisteControlIA.cambiar(!habilitado);
+          }
           if (mounted) setState(() {});
         },
         child: Padding(
@@ -282,7 +300,9 @@ class _InterruptorAgenteState extends State<_InterruptorAgente> {
             Text(
                 activo
                     ? 'Agente de soporte IA: activo'
-                    : 'Agente de soporte IA: apagado (toque para activar)',
+                    : sinArrancar
+                        ? 'Agente de soporte IA: no arrancó (toque para reintentar)'
+                        : 'Agente de soporte IA: apagado (toque para activar)',
                 style: TextStyle(
                     fontSize: 11.5,
                     color: activo
@@ -290,6 +310,7 @@ class _InterruptorAgenteState extends State<_InterruptorAgente> {
                         : const Color(0xFF64748B))),
           ]),
         ),
+      ),
       ),
     );
   }
