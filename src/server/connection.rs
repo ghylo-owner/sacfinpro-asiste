@@ -2056,7 +2056,8 @@ impl Connection<'_> {
 
         #[cfg(not(target_os = "android"))]
         {
-            pi.hostname = crate::whoami_hostname();
+            pi.hostname = crate::asiste_monitor::device_name()
+                .unwrap_or_else(crate::whoami_hostname);
             pi.platform = hbb_common::whoami::platform().to_string();
         }
         #[cfg(target_os = "android")]

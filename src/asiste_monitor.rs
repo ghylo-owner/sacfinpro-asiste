@@ -180,3 +180,11 @@ pub fn recording_dir(dir: String, id: &str) -> String {
 #[cfg(windows)]
 #[path = "asiste_health.rs"]
 mod health;
+
+/// Name the customer gave this device in Asiste settings ("preset-device-name"), shown to the technician
+/// instead of the Windows computer name.
+pub fn device_name() -> Option<String> {
+    let name = Config::get_option(base::config::keys::OPTION_PRESET_DEVICE_NAME);
+    let name = name.trim();
+    (!name.is_empty()).then(|| name.chars().take(60).collect())
+}

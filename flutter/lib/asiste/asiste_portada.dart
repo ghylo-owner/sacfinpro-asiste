@@ -225,6 +225,10 @@ class _EquiposAsisteState extends State<_EquiposAsiste> {
 
   String _nombre(Peer p) {
     if (p.alias.isNotEmpty) return p.alias;
+    // Nombre puesto por el cliente en Ajustes (el de Windows llega en minúsculas y sin espacios).
+    if (p.hostname.contains(' ') || p.hostname != p.hostname.toLowerCase()) {
+      return p.hostname;
+    }
     if (p.username.isNotEmpty && p.hostname.isNotEmpty) {
       return '${p.username}@${p.hostname}';
     }
