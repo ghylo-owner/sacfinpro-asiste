@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
 import '../../mobile/pages/home_page.dart';
+import '../../asiste/asiste_chat_estilo.dart';
 
 enum ChatPageType {
   mobileMain,
@@ -79,7 +80,7 @@ class ChatPage extends StatelessWidget implements PageShape {
     return ChangeNotifierProvider.value(
       value: chatModel,
       child: Container(
-        color: Theme.of(context).scaffoldBackgroundColor,
+        decoration: asisteChatFondo(),
         child: Consumer<ChatModel>(
           builder: (context, chatModel, child) {
             final readOnly = type == ChatPageType.mobileMain &&
@@ -93,8 +94,17 @@ class ChatPage extends StatelessWidget implements PageShape {
                                 (e) => e.id == chatModel.currentKey.connId)
                             ?.disconnected ==
                         true;
-            return Stack(
+            final sinMensajes = (chatModel
+                        .messages[chatModel.currentKey]?.chatMessages ??
+                    [])
+                .isEmpty;
+            return Column(children: [
+              if (type == ChatPageType.desktopCM)
+                const AsisteChatCabecera(titulo: 'Chat con el técnico'),
+              Expanded(
+                  child: Stack(
               children: [
+                if (sinMensajes && !readOnly) const AsisteChatVacio(),
                 LayoutBuilder(builder: (context, constraints) {
                   final chat = DashChat(
                     onSend: chatModel.send,
@@ -106,74 +116,41 @@ class ChatPage extends StatelessWidget implements PageShape {
                     inputOptions: InputOptions(
                       focusNode: chatModel.inputNode,
                       textController: chatModel.textController,
-                      inputTextStyle: TextStyle(
-                          fontSize: 14,
-                          color: Theme.of(context).textTheme.titleLarge?.color),
-                      inputDecoration: InputDecoration(
-                        isDense: true,
-                        hintText: translate('Write a message'),
-                        filled: true,
-                        fillColor: Theme.of(context).colorScheme.background,
-                        contentPadding: EdgeInsets.all(10),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10.0),
-                          borderSide: const BorderSide(
-                            width: 1,
-                            style: BorderStyle.solid,
-                          ),
-                        ),
-                      ),
-                      sendButtonBuilder: (send) => defaultSendButton(
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 6, vertical: 0),
-                        color: MyTheme.accent,
-                        icon: Icons.send_rounded,
-                      )(chatModel.isConnManager
-                          ? () => chatModel.checkSend(send)
-                          : send),
+                      inputTextStyle: const TextStyle(
+                          fontSize: 14, color: Color(0xFF0F1C2E)),
+                      inputDecoration:
+                          asisteChatEntrada(translate('Write a message')),
+                      inputToolbarStyle: asisteChatBarraEntrada(),
+                      alwaysShowSend: true,
+                      inputToolbarPadding:
+                          const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                      sendButtonBuilder: (send) => AsisteBotonEnviar(
+                          alEnviar: chatModel.isConnManager
+                              ? () => chatModel.checkSend(send)
+                              : send),
                     ),
                     messageOptions: MessageOptions(
                       showOtherUsersAvatar: false,
                       showOtherUsersName: false,
                       textColor: Colors.white,
                       maxWidth: constraints.maxWidth * 0.7,
-                      messageTextBuilder: (message, _, __) {
-                        final isOwnMessage = message.user.id.isBlank!;
-                        return Column(
-                          crossAxisAlignment: isOwnMessage
-                              ? CrossAxisAlignment.end
-                              : CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(message.text,
-                                style: TextStyle(color: Colors.white)),
-                            Text(
-                              "${message.createdAt.hour}:${message.createdAt.minute.toString().padLeft(2, '0')}",
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 8,
-                              ),
-                            ).marginOnly(top: 3),
-                          ],
-                        );
-                      },
+                      messagePadding:
+                          const EdgeInsets.fromLTRB(13, 9, 13, 7),
+                      messageTextBuilder: (message, _, __) =>
+                          AsisteTextoMensaje(
+                              texto: message.text,
+                              hora: message.createdAt,
+                              propio: message.user.id.isBlank!),
                       messageDecorationBuilder:
-                          (message, previousMessage, nextMessage) {
-                        final isOwnMessage = message.user.id.isBlank!;
-                        return defaultMessageDecoration(
-                          color:
-                              isOwnMessage ? MyTheme.accent : Colors.blueGrey,
-                          borderTopLeft: 8,
-                          borderTopRight: 8,
-                          borderBottomRight: isOwnMessage ? 2 : 8,
-                          borderBottomLeft: isOwnMessage ? 8 : 2,
-                        );
-                      },
+                          (message, previousMessage, nextMessage) =>
+                              asisteBurbuja(message.user.id.isBlank!),
                     ),
                   ).workaroundFreezeLinuxMint();
                   return SelectionArea(child: chat);
                 }),
               ],
-            ).paddingOnly(bottom: 8);
+                  )),
+            ]);
           },
         ),
       ),

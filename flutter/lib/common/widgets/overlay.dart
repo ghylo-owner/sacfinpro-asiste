@@ -11,6 +11,7 @@ import '../../desktop/widgets/tabbar_widget.dart';
 import '../../models/chat_model.dart';
 import '../../models/model.dart';
 import 'chat_page.dart';
+import '../../asiste/asiste_chat_estilo.dart';
 
 class DraggableChatWindow extends StatelessWidget {
   const DraggableChatWindow(
@@ -61,7 +62,10 @@ class DraggableChatWindow extends StatelessWidget {
                 appBar: CustomAppBar(
                   onPanUpdate: onPanUpdate,
                   appBar: (isDesktop || isWebDesktop)
-                      ? _buildDesktopAppBar(context)
+                      ? AsisteChatCabecera(
+                          titulo: 'Chat con el cliente',
+                          alCerrar: chatModel.hideChatWindowOverlay,
+                          enfocado: chatModel.isWindowFocus)
                       : _buildMobileAppBar(context),
                 ),
                 body: ChatPage(chatModel: chatModel),

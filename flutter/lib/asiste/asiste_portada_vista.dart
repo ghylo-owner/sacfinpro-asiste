@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 const Color _azul = Color(0xFF005FA4);
 const Color _azulOscuro = Color(0xFF004A80);
@@ -605,25 +606,38 @@ class AsistePortadaVista extends StatelessWidget {
       child: Column(children: [
         estado,
         const SizedBox(height: 10),
-        const Text('SU CÓDIGO',
-            style: TextStyle(fontSize: 12, color: _gris, letterSpacing: .5)),
-        SelectableText(asisteAgruparCodigo(codigo),
-            style: const TextStyle(
-                fontSize: 42,
-                fontWeight: FontWeight.w700,
-                color: _azul,
-                letterSpacing: 1.5,
-                height: 1.15)),
-        const SizedBox(height: 8),
-        const Text('CLAVE',
-            style: TextStyle(fontSize: 12, color: _gris, letterSpacing: .5)),
-        SelectableText(claveDeUnUso ? clave : '••••••',
-            style: const TextStyle(
-                fontFamily: 'Consolas',
-                fontSize: 27,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 4,
-                color: Color(0xFF0F1C2E))),
+        Row(children: [
+          Expanded(
+            child: Column(children: [
+              const Text('SU CÓDIGO',
+                  style:
+                      TextStyle(fontSize: 12, color: _gris, letterSpacing: .5)),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: SelectableText(asisteAgruparCodigo(codigo),
+                    style: const TextStyle(
+                        fontSize: 36,
+                        fontWeight: FontWeight.w700,
+                        color: _azul,
+                        letterSpacing: 1,
+                        height: 1.15)),
+              ),
+              const SizedBox(height: 8),
+              const Text('CLAVE',
+                  style:
+                      TextStyle(fontSize: 12, color: _gris, letterSpacing: .5)),
+              SelectableText(claveDeUnUso ? clave : '••••••',
+                  style: const TextStyle(
+                      fontFamily: 'Consolas',
+                      fontSize: 27,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 4,
+                      color: Color(0xFF0F1C2E))),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          AsisteQrAcceso(codigo: codigo, clave: claveDeUnUso ? clave : ''),
+        ]),
         const SizedBox(height: 12),
         Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
           AsisteBotonChico(
@@ -1107,6 +1121,93 @@ class AsisteListaEquipos extends StatelessWidget {
               ),
             ),
           ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Texto del QR de acceso: código y, si es de un uso, la clave.
+String asisteTextoQr(String codigo, String clave) =>
+    'Código: $codigo${clave.isEmpty ? '' : '\nClave: $clave'}';
+
+/// QR con el código y la clave, para que el técnico los lea con el celular.
+/// Un clic lo muestra en grande.
+class AsisteQrAcceso extends StatelessWidget {
+  final String codigo;
+  final String clave;
+  final double tamano;
+  const AsisteQrAcceso(
+      {Key? key, required this.codigo, required this.clave, this.tamano = 104})
+      : super(key: key);
+
+  Widget _qr(double lado) => QrImageView(
+        data: asisteTextoQr(codigo, clave),
+        size: lado,
+        padding: EdgeInsets.zero,
+        backgroundColor: Colors.white,
+        eyeStyle:
+            const QrEyeStyle(eyeShape: QrEyeShape.square, color: _azul),
+        dataModuleStyle: const QrDataModuleStyle(
+            dataModuleShape: QrDataModuleShape.square, color: _azulOscuro),
+      );
+
+  void _ampliar(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(26, 22, 26, 14),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Text('Escanee con el celular',
+                style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: _azulOscuro)),
+            const SizedBox(height: 14),
+            _qr(260),
+            const SizedBox(height: 12),
+            Text(
+                clave.isEmpty
+                    ? 'Contiene su código de soporte.'
+                    : 'Contiene su código y su clave.',
+                style: const TextStyle(fontSize: 12.5, color: _gris)),
+            TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('Cerrar')),
+          ]),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (codigo.isEmpty) return SizedBox(width: tamano);
+    return Tooltip(
+      message: 'Clic para ver el QR en grande',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _ampliar(context),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFB9D8F7), width: 1.5),
+            ),
+            child: _qr(tamano - 15),
+          ),
+          const SizedBox(height: 3),
+          const Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(Icons.qr_code_scanner, size: 12, color: _azul),
+            SizedBox(width: 3),
+            Text('Escanear',
+                style: TextStyle(
+                    fontSize: 11, color: _azul, fontWeight: FontWeight.w600)),
+          ]),
         ]),
       ),
     );
