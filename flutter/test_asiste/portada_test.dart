@@ -46,7 +46,7 @@ Widget _app(bool animar, {bool tecnico = false}) => MaterialApp(
             key: ValueKey(tecnico),
             pestanaInicial: tecnico ? 1 : 0,
             alActualizar: () {},
-            equipos: const AsisteListaEquipos(equipos: [
+            equipos: AsisteListaEquipos(alNombre: (_) {}, equipos: const [
               AsisteEquipo(
                   id: '109632820',
                   nombre: 'Administrador@win-mktn79o7b79',

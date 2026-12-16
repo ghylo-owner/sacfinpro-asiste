@@ -59,6 +59,36 @@ Future<List<AsisteSesion>> asisteLeerHistorial() async {
   }
 }
 
+/// Asiste 1.6.3: el técnico le pone nombre a un equipo que atendió. Se guarda en el servidor (el equipo lo toma en
+/// su próxima consulta) y queda al momento en la lista de este técnico. Devuelve el error del servidor o null.
+Future<String?> asisteAsignarNombre(String equipo, String nombre) async {
+  var base = bind.mainGetOptionSync(key: 'api-server').trim();
+  if (!base.startsWith('http')) base = _kApiPorDefecto;
+  if (base.endsWith('/')) base = base.substring(0, base.length - 1);
+  final id = (await bind.mainGetMyId()).replaceAll(' ', '');
+  final uuid = await bind.mainGetUuid();
+  final cliente = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+  try {
+    final req =
+        await cliente.postUrl(Uri.parse('$base/api/asiste/nombre-tecnico'));
+    req.headers.contentType = ContentType.json;
+    req.write(jsonEncode(
+        {'id': id, 'uuid': uuid, 'equipo': equipo, 'nombre': nombre}));
+    final res = await req.close().timeout(const Duration(seconds: 10));
+    final cuerpo = await res.transform(utf8.decoder).join();
+    if (res.statusCode == 200) return null;
+    try {
+      return (jsonDecode(cuerpo)['error'] ?? 'HTTP ${res.statusCode}').toString();
+    } catch (_) {
+      return 'HTTP ${res.statusCode}';
+    }
+  } catch (e) {
+    return 'sin conexión con el servidor';
+  } finally {
+    cliente.close(force: true);
+  }
+}
+
 class AsistePortada extends StatefulWidget {
   const AsistePortada({Key? key}) : super(key: key);
 
@@ -252,7 +282,55 @@ class _EquiposAsisteState extends State<_EquiposAsiste> {
       equipos: lista,
       alConectar: (id) => connect(context, id),
       alArchivos: (id) => connect(context, id, isFileTransfer: true),
+      alNombre: _asignarNombre,
     );
+  }
+
+  Future<void> _asignarNombre(AsisteEquipo e) async {
+    final texto = TextEditingController(
+        text: e.nombre.contains('@') || e.nombre == 'Equipo' ? '' : e.nombre);
+    final nombre = await showDialog<String>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Asignar nombre'),
+        content: SizedBox(
+          width: 420,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('Equipo ${asisteAgruparCodigo(e.id)}',
+                style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
+            const SizedBox(height: 10),
+            TextField(
+              controller: texto,
+              autofocus: true,
+              maxLength: 60,
+              decoration: const InputDecoration(
+                  hintText: 'Ej.: Ferretería El Progreso - Caja 2',
+                  border: OutlineInputBorder()),
+              onSubmitted: (v) => Navigator.pop(c, v),
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(c), child: const Text('Cancelar')),
+          ElevatedButton(
+              onPressed: () => Navigator.pop(c, texto.text),
+              child: const Text('Guardar')),
+        ],
+      ),
+    );
+    texto.dispose();
+    if (nombre == null) return;
+    final n = nombre.trim();
+    await bind.mainSetPeerAlias(id: e.id, alias: n);
+    bind.mainLoadRecentPeers();
+    bind.mainLoadFavPeers();
+    final error = await asisteAsignarNombre(e.id, n);
+    showToast(error == null
+        ? (n.isEmpty
+            ? 'Nombre quitado.'
+            : 'Nombre asignado. El equipo lo mostrará en unos minutos.')
+        : 'Guardado solo en esta lista: $error');
   }
 }
 

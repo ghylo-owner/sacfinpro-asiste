@@ -1022,9 +1022,14 @@ class AsisteListaEquipos extends StatelessWidget {
   final List<AsisteEquipo> equipos;
   final void Function(String id)? alConectar;
   final void Function(String id)? alArchivos;
+  final void Function(AsisteEquipo e)? alNombre;
 
   const AsisteListaEquipos(
-      {Key? key, required this.equipos, this.alConectar, this.alArchivos})
+      {Key? key,
+      required this.equipos,
+      this.alConectar,
+      this.alArchivos,
+      this.alNombre})
       : super(key: key);
 
   @override
@@ -1100,6 +1105,13 @@ class AsisteListaEquipos extends StatelessWidget {
                     fontSize: 12,
                     color: e.enLinea ? const Color(0xFF2F7D20) : _gris)),
           ),
+          if (alNombre != null) ...[
+            AsisteBotonChico(
+                icono: Icons.drive_file_rename_outline,
+                texto: 'Asignar nombre',
+                alPulsar: () => alNombre!(e)),
+            const SizedBox(width: 6),
+          ],
           AsisteBotonChico(
               icono: Icons.folder_open,
               texto: 'Archivos',
