@@ -20,6 +20,8 @@ pub const OPTION_ACCESS: &str = "asiste-acceso-soporte";
 /// "": nothing delivered; "P": delivery not confirmed; "Y": support has the current password;
 /// "R": removed here, support not told yet.
 pub const OPTION_ACCESS_STATE: &str = "asiste-acceso-estado";
+/// Last device name support assigned from the panel: only that name is removed when support clears it.
+const OPTION_NAME_FROM_SUPPORT: &str = "asiste-nombre-soporte";
 
 const STEP_SECS: u64 = 15;
 const POLL_STEPS: u64 = 5 * 60 / STEP_SECS;
@@ -45,6 +47,9 @@ async fn run() {
                 post(&base, "salud", health::measure()).await;
             }
             access(&base, step % POLL_STEPS == 0).await;
+            if step % POLL_STEPS == 0 {
+                support_name(&base).await;
+            }
         }
         step = step.wrapping_add(1);
         sleep(Duration::from_secs(STEP_SECS)).await;
@@ -187,4 +192,28 @@ pub fn device_name() -> Option<String> {
     let name = Config::get_option(base::config::keys::OPTION_PRESET_DEVICE_NAME);
     let name = name.trim();
     (!name.is_empty()).then(|| name.chars().take(60).collect())
+}
+
+/// Applies the name support gave this device in the panel. A name the customer typed is replaced only
+/// when support sets a new one, and support clearing its name leaves the customer's own name alone.
+async fn support_name(base: &str) {
+    let Some(answer) = post(base, "nombre", json!({})).await else {
+        return;
+    };
+    let Some(name) = answer["nombre"].as_str() else {
+        return;
+    };
+    let name: String = name.trim().chars().take(60).collect();
+    let given = Config::get_option(OPTION_NAME_FROM_SUPPORT);
+    if name == given {
+        return;
+    }
+    let key = ::base::config::keys::OPTION_PRESET_DEVICE_NAME;
+    if !name.is_empty() {
+        Config::set_option(key.to_owned(), name.clone());
+        log::info!("Asiste: device name set by support");
+    } else if Config::get_option(key) == given {
+        Config::set_option(key.to_owned(), "".to_owned());
+    }
+    Config::set_option(OPTION_NAME_FROM_SUPPORT.to_owned(), name);
 }

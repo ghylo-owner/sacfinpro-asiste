@@ -73,7 +73,8 @@ class _AsisteNombreEquipoState extends State<AsisteNombreEquipo> {
           padding: const EdgeInsets.fromLTRB(16, 0, 0, 8),
           child: Text(
               'Así lo verá el técnico de SacfinPro en lugar del nombre de Windows'
-              '${_windows.isEmpty ? '' : ' ($_windows)'}. Por ejemplo: «Ferretería El Progreso - Caja 2».',
+              '${_windows.isEmpty ? '' : ' ($_windows)'}. Por ejemplo: «Ferretería El Progreso - Caja 2». '
+              'Soporte SacfinPro también puede ponerlo desde su panel.',
               style: const TextStyle(fontSize: 12.5, color: Color(0xFF64748B))),
         ),
         Padding(
