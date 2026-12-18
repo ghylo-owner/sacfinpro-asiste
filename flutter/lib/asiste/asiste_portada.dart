@@ -227,9 +227,15 @@ class _EquiposAsisteState extends State<_EquiposAsiste> {
     super.initState();
     gFFI.recentPeersModel.addListener(_cambio);
     gFFI.favoritePeersModel.addListener(_cambio);
+    gFFI.lanPeersModel.addListener(_cambio);
     bind.mainLoadRecentPeers();
     bind.mainLoadFavPeers();
-    _reloj = Timer.periodic(const Duration(seconds: 30), (_) => _enLinea());
+    bind.mainLoadLanPeers();
+    bind.mainDiscover();
+    _reloj = Timer.periodic(const Duration(seconds: 30), (_) {
+      _enLinea();
+      bind.mainDiscover();
+    });
     Future.delayed(const Duration(seconds: 2), _enLinea);
   }
 
@@ -238,6 +244,7 @@ class _EquiposAsisteState extends State<_EquiposAsiste> {
     _reloj?.cancel();
     gFFI.recentPeersModel.removeListener(_cambio);
     gFFI.favoritePeersModel.removeListener(_cambio);
+    gFFI.lanPeersModel.removeListener(_cambio);
     super.dispose();
   }
 
@@ -268,15 +275,19 @@ class _EquiposAsisteState extends State<_EquiposAsiste> {
   @override
   Widget build(BuildContext context) {
     final favoritos = gFFI.favoritePeersModel.peers;
+    // Asiste 1.6.4: equipos con Asiste que respondieron ahora en la red local.
+    final cercanos = gFFI.lanPeersModel.peers.where((p) => p.online).toList();
     final vistos = <String>{};
     final lista = <AsisteEquipo>[];
-    for (final p in [...favoritos, ...gFFI.recentPeersModel.peers]) {
+    for (final p in [...favoritos, ...gFFI.recentPeersModel.peers, ...cercanos]) {
       if (!vistos.add(p.id)) continue;
+      final enRed = cercanos.any((c) => c.id == p.id);
       lista.add(AsisteEquipo(
           id: p.id,
           nombre: _nombre(p),
-          enLinea: p.online,
-          favorito: favoritos.any((f) => f.id == p.id)));
+          enLinea: p.online || enRed,
+          favorito: favoritos.any((f) => f.id == p.id),
+          enRed: enRed));
     }
     return AsisteListaEquipos(
       equipos: lista,

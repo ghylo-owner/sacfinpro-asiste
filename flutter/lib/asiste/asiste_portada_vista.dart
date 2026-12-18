@@ -1009,12 +1009,14 @@ class AsisteEquipo {
   final String nombre;
   final bool enLinea;
   final bool favorito;
+  final bool enRed; // Asiste 1.6.4: detectado en la red local
 
   const AsisteEquipo(
       {required this.id,
       required this.nombre,
       this.enLinea = false,
-      this.favorito = false});
+      this.favorito = false,
+      this.enRed = false});
 }
 
 /// Lista de equipos con el mismo estilo del historial.
@@ -1037,7 +1039,8 @@ class AsisteListaEquipos extends StatelessWidget {
     if (equipos.isEmpty) {
       return const Center(
           child: Text(
-              'Aquí aparecerán los equipos que atienda desde este programa.',
+              'Aquí aparecerán los equipos que atienda desde este programa\n'
+              'y los equipos cercanos (misma red) que tengan SacfinPro Asiste.',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12.5, color: _gris)));
     }
@@ -1091,6 +1094,24 @@ class AsisteListaEquipos extends StatelessWidget {
                     style: const TextStyle(
                         fontSize: 13, fontWeight: FontWeight.w600)),
               ),
+              if (e.enRed)
+                Container(
+                  margin: const EdgeInsets.only(left: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                  decoration: BoxDecoration(
+                      color: const Color(0xFFE8F1FA),
+                      borderRadius: BorderRadius.circular(20)),
+                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.wifi, size: 11, color: _azul),
+                    SizedBox(width: 3),
+                    Text('Cercano',
+                        style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                            color: _azul)),
+                  ]),
+                ),
             ]),
           ),
           Expanded(

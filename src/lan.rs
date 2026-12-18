@@ -23,6 +23,19 @@ use std::{
 
 type Message = RendezvousMessage;
 
+// Asiste: marks our discovery answers so the list shows only devices with SacfinPro Asiste, not other RustDesk clients.
+const ASISTE_MARK: &str = "sacfinpro-asiste";
+
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
+fn asiste_hostname(hostname: String) -> String {
+    crate::asiste_monitor::device_name().unwrap_or(hostname)
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+fn asiste_hostname(hostname: String) -> String {
+    hostname
+}
+
 #[cfg(not(target_os = "ios"))]
 pub(super) fn start_listening() -> ResultType<()> {
     let addr = SocketAddr::from(([0, 0, 0, 0], get_broadcast_port()));
@@ -56,9 +69,10 @@ pub(super) fn start_listening() -> ResultType<()> {
                                     cmd: "pong".to_owned(),
                                     mac: get_mac(&self_addr),
                                     id,
-                                    hostname,
+                                    hostname: asiste_hostname(hostname),
                                     username: crate::platform::get_active_username(),
                                     platform: whoami::platform().to_string(),
+                                    misc: ASISTE_MARK.to_owned(),
                                     ..Default::default()
                                 };
                                 msg_out.set_peer_discovery(peer);
@@ -241,6 +255,9 @@ fn wait_response(
                     Some(rendezvous_message::Union::PeerDiscovery(p)) => {
                         last_recv_time = Instant::now();
                         if p.cmd == "pong" {
+                            if p.misc != ASISTE_MARK {
+                                continue;
+                            }
                             if !crate::common::is_valid_untrusted_peer_id(&p.id) {
                                 log::warn!(
                                     "Ignoring LAN discovery response from {} with invalid peer id",
