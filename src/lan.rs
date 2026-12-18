@@ -118,8 +118,17 @@ pub fn send_wol(id: String) {
     }
 }
 
+// Asiste 1.6.5: own discovery port; RustDesk installed on the same PC holds 21119 and Asiste could not answer.
+const ASISTE_BROADCAST_PORT: u16 = 21125;
+
 #[inline]
 fn get_broadcast_port() -> u16 {
+    ASISTE_BROADCAST_PORT
+}
+
+// Asiste 1.6.4 listened on RustDesk's port; still asked there so those devices show up until updated.
+#[inline]
+fn get_legacy_broadcast_port() -> u16 {
     (RENDEZVOUS_PORT + 3) as _
 }
 
@@ -225,8 +234,10 @@ fn send_query() -> ResultType<Vec<UdpSocket>> {
     msg_out.set_peer_discovery(peer);
     let out = msg_out.write_to_bytes()?;
     let maddr = SocketAddr::from(([255, 255, 255, 255], get_broadcast_port()));
+    let legacy_addr = SocketAddr::from(([255, 255, 255, 255], get_legacy_broadcast_port()));
     for socket in &sockets {
         allow_err!(socket.send_to(&out, maddr));
+        allow_err!(socket.send_to(&out, legacy_addr));
     }
     log::info!("discover ping sent");
     Ok(sockets)
