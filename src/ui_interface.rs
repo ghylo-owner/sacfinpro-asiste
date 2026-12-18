@@ -874,6 +874,8 @@ pub fn get_lan_peers() -> Vec<HashMap<&'static str, String>> {
                 ("username", peer.username.clone()),
                 ("hostname", peer.hostname.clone()),
                 ("platform", peer.platform.clone()),
+                // Asiste 1.6.6: the UI shows as nearby only the peers that answered the last LAN search.
+                ("lan_online", peer.online.to_string()),
             ])
         })
         .collect()

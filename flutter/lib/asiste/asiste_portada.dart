@@ -276,7 +276,7 @@ class _EquiposAsisteState extends State<_EquiposAsiste> {
   Widget build(BuildContext context) {
     final favoritos = gFFI.favoritePeersModel.peers;
     // Asiste 1.6.4: equipos con Asiste que respondieron ahora en la red local.
-    final cercanos = gFFI.lanPeersModel.peers.where((p) => p.online).toList();
+    final cercanos = gFFI.lanPeersModel.peers.where((p) => p.lanOnline).toList();
     final vistos = <String>{};
     final lista = <AsisteEquipo>[];
     for (final p in [...favoritos, ...gFFI.recentPeersModel.peers, ...cercanos]) {

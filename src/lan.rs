@@ -339,11 +339,8 @@ fn spawn_wait_responses(sockets: Vec<UdpSocket>) -> UnboundedReceiver<config::Di
 }
 
 async fn handle_received_peers(mut rx: UnboundedReceiver<config::DiscoveryPeer>) -> ResultType<()> {
+    // Asiste 1.6.6: keep the previous state until the search ends, so the list does not blink on every search.
     let mut peers = config::LanPeers::load().peers;
-    peers.iter_mut().for_each(|peer| {
-        peer.online = false;
-    });
-
     let mut response_set = HashSet::new();
     let mut last_write_time: Option<Instant> = None;
     loop {
@@ -373,6 +370,9 @@ async fn handle_received_peers(mut rx: UnboundedReceiver<config::DiscoveryPeer>)
         }
     }
 
+    peers.iter_mut().for_each(|peer| {
+        peer.online = response_set.contains(&peer.id);
+    });
     config::LanPeers::store(&peers);
     #[cfg(feature = "flutter")]
     crate::flutter_ffi::main_load_lan_peers();

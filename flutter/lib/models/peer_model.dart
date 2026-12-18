@@ -18,6 +18,8 @@ class Peer {
   String rdpPort;
   String rdpUsername;
   bool online = false;
+  // Asiste: answered the last LAN search. Kept apart from [online], which only follows the server's answers.
+  bool lanOnline = false;
   String loginName; //login username
   String device_group_name;
   String note;
@@ -45,6 +47,7 @@ class Peer {
         loginName = json['loginName'] ?? '',
         device_group_name = json['device_group_name'] ?? '',
         note = json['note'] is String ? json['note'] : '',
+        lanOnline = json['lan_online'] == 'true',
         sameServer = json['same_server'];
 
   Map<String, dynamic> toJson() {
@@ -163,6 +166,7 @@ class Peer {
         note: other.note,
         sameServer: other.sameServer);
     peer.online = other.online;
+    peer.lanOnline = other.lanOnline;
     return peer;
   }
 }
