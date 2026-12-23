@@ -3769,6 +3769,7 @@ taskkill /F /IM {app_name}.exe{filter}
         }),
     };
 
+    stop_service_and_processes(&app_name);
     run_cmds(cmds, debug, "update")?;
 
     std::thread::sleep(std::time::Duration::from_millis(2000));
@@ -3921,6 +3922,68 @@ fn get_reg_msi_key(subkey: &str, is_msi: Option<bool>) -> ResultType<Option<Stri
 }
 
 // Double confirm the process name
+/// Asiste: ends a process without `taskkill`. A process that is already gone is not an error.
+fn terminate_process(pid: DWORD) -> ResultType<()> {
+    use winapi::um::{
+        processthreadsapi::TerminateProcess, synchapi::WaitForSingleObject, winnt::PROCESS_TERMINATE,
+    };
+    const SYNCHRONIZE: DWORD = 0x0010_0000;
+    unsafe {
+        let process = OpenProcess(PROCESS_TERMINATE | SYNCHRONIZE, FALSE, pid);
+        if process.is_null() {
+            let err = io::Error::last_os_error();
+            if err.raw_os_error() == Some(ERROR_INVALID_PARAMETER as i32) {
+                return Ok(());
+            }
+            bail!("Failed to open the process {pid}: {err}");
+        }
+        let killed = TerminateProcess(process, 1) != 0;
+        let err = io::Error::last_os_error();
+        // Also true when the process was already ending, which makes `TerminateProcess` fail.
+        let ended = WaitForSingleObject(process, 5_000) == WAIT_OBJECT_0;
+        CloseHandle(process);
+        if !killed && !ended {
+            bail!("Failed to kill the process {pid}: {err}");
+        }
+    }
+    Ok(())
+}
+
+/// Asiste: the update commands use `taskkill`, so without WMI the program would still be in use when it is copied.
+fn stop_service_and_processes(app_name: &str) {
+    if is_self_service_running() {
+        allow_err!(std::process::Command::new("sc")
+            .args(["stop", app_name])
+            .creation_flags(CREATE_NO_WINDOW)
+            .output());
+        for _ in 0..30 {
+            if !is_self_service_running() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    }
+    let exe_name = format!("{app_name}.exe").to_lowercase();
+    for _ in 0..10 {
+        let pids: Vec<u32> = System::new_all()
+            .processes()
+            .iter()
+            .filter(|(pid, p)| {
+                p.name().to_lowercase() == exe_name && pid.as_u32() != get_current_pid()
+            })
+            .map(|(pid, _)| pid.as_u32())
+            .collect();
+        if pids.is_empty() {
+            return;
+        }
+        for pid in pids {
+            allow_err!(terminate_process(pid));
+        }
+        std::thread::sleep(Duration::from_millis(300));
+    }
+    log::warn!("Some processes of {app_name} are still running");
+}
+
 fn kill_process_by_pids(name: &str, pids: Vec<Pid>) -> ResultType<()> {
     let name = name.to_lowercase();
     let s = System::new_all();
@@ -3931,9 +3994,8 @@ fn kill_process_by_pids(name: &str, pids: Vec<Pid>) -> ResultType<()> {
             if process.name().to_lowercase() != name {
                 bail!("Failed to kill the process, the names are mismatched.");
             }
-            if !process.kill() {
-                bail!("Failed to kill the process");
-            }
+            // Asiste: `process.kill()` runs `taskkill`, which does not work when WMI is damaged.
+            terminate_process(pid.as_u32())?;
         } else {
             bail!("Failed to kill the process, the pid is not found");
         }
