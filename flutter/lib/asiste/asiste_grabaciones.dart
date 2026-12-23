@@ -1,6 +1,6 @@
 // SacfinPro Asiste 1.7: plazo para conservar las grabaciones de este usuario.
 // Apagado mientras no se elija un plazo. Solo borra grabaciones hechas por Asiste
-// (incoming_/outgoing_ .webm o .mp4) en la carpeta de grabaciones, nunca en subcarpetas.
+// (incoming_/outgoing_ .webm o .mp4) en la carpeta de grabaciones y sus subcarpetas AAAA-MM\equipo.
 // Código propio sobre RustDesk 1.5.4, misma licencia AGPL-3.0.
 
 import 'dart:async';

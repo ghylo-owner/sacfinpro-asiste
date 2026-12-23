@@ -17,7 +17,7 @@ import 'asiste_portada.dart';
 import 'asiste_red.dart';
 
 // Debe coincidir con la versión de flutter/pubspec.yaml y Cargo.toml (y con la etiqueta asiste-*).
-const String kAsisteVersion = '1.7.0';
+const String kAsisteVersion = '1.7.1';
 const String kAsisteFuente = 'https://github.com/ghylo-owner/sacfinpro-asiste';
 const String kAsisteAyudaPorDefecto =
     'https://sacfin-dashboard.vercel.app/soporte';

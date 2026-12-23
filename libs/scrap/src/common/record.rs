@@ -263,7 +263,11 @@ impl Recorder {
         }
         let old_pts = self.pts;
         self.pts = Some(pts);
-        if old_pts.clone().unwrap_or_default() > pts {
+        // Asiste: a refresh (every agent screenshot asks for one) restarts the peer's clock. With the same
+        // size and codec a key frame can follow in the same file; WebmRecorder keeps the time growing.
+        let same_file =
+            key && self.inner.is_some() && matches!(format, CodecFormat::VP8 | CodecFormat::VP9);
+        if old_pts.clone().unwrap_or_default() > pts && !same_file {
             log::info!("pts {:?} -> {}, change record filename", old_pts, pts);
             self.inner = None;
             self.ctx2 = None;
@@ -283,7 +287,28 @@ impl Recorder {
     }
 }
 
+/// Asiste: file time (ms) that never goes back when the peer's clock restarts.
+#[derive(Default)]
+struct FileClock {
+    offset: i64,
+    last_pts: Option<i64>,
+    last_out: i64,
+}
+
+impl FileClock {
+    /// `elapsed` is the real time since the file was created, used to keep the pause of the restart.
+    fn next(&mut self, pts: i64, elapsed: i64) -> u64 {
+        if self.last_pts.map_or(false, |last| pts < last) {
+            self.offset = elapsed.max(self.last_out + 1) - pts;
+        }
+        self.last_pts = Some(pts);
+        self.last_out = (pts + self.offset).max(self.last_out);
+        self.last_out as u64
+    }
+}
+
 struct WebmRecorder {
+    clock: FileClock,
     vt: VideoTrack,
     webm: Option<Segment<Writer<File>>>,
     ctx: RecorderContext,
@@ -329,6 +354,7 @@ impl RecorderApi for WebmRecorder {
             }
         }
         Ok(WebmRecorder {
+            clock: Default::default(),
             vt,
             webm: Some(webm),
             ctx,
@@ -344,9 +370,10 @@ impl RecorderApi for WebmRecorder {
             self.key = true;
         }
         if self.key {
-            let ok = self
-                .vt
-                .add_frame(&frame.data, frame.pts as u64 * 1_000_000, frame.key);
+            let ms = self
+                .clock
+                .next(frame.pts, self.start.elapsed().as_millis() as i64);
+            let ok = self.vt.add_frame(&frame.data, ms * 1_000_000, frame.key);
             if ok {
                 self.written = true;
             }
@@ -437,7 +464,20 @@ impl Drop for HwRecorder {
 
 #[cfg(test)]
 mod tests {
-    use super::sanitize_filename_component;
+    use super::{sanitize_filename_component, FileClock};
+
+    #[test]
+    fn file_clock_never_goes_back() {
+        let mut c = FileClock::default();
+        assert_eq!(c.next(0, 0), 0);
+        assert_eq!(c.next(500, 510), 500);
+        // the peer's clock restarts at 0, 200 ms later
+        assert_eq!(c.next(0, 700), 700);
+        assert_eq!(c.next(40, 742), 740);
+        // restarts again with the real time behind the file's time
+        assert_eq!(c.next(10, 600), 741);
+        assert_eq!(c.next(50, 640), 781);
+    }
 
     #[test]
     fn sanitize_recording_filename_component() {

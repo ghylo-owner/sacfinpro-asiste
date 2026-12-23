@@ -8,7 +8,9 @@ void main() {
   final ahora = DateTime(2026, 12, 22);
 
   File crear(String nombre, int dias) {
-    final f = File('${dir.path}/$nombre')..writeAsStringSync('x');
+    final f = File('${dir.path}/$nombre')
+      ..createSync(recursive: true)
+      ..writeAsStringSync('x');
     f.setLastModifiedSync(ahora.subtract(Duration(days: dias)));
     return f;
   }
@@ -27,6 +29,21 @@ void main() {
     expect(entrante.existsSync(), isFalse);
     expect(reciente.existsSync(), isTrue);
     expect(ajena.existsSync(), isTrue);
+  });
+
+  test('entra solo en las carpetas AAAA-MM/equipo', () async {
+    const v = 'outgoing_1_20261101_display0_vp9.webm';
+    final vieja = crear('2026-11/111/$v', 40);
+    final viejaMixta = crear('2026-12/222/$v', 40);
+    final reciente = crear('2026-12/222/outgoing_1_b_vp9.webm', 1);
+    final ajena = crear('Mis videos/111/$v', 400);
+    final honda = crear('2026-11/333/otra/$v', 400);
+    expect(await asisteLimpiarGrabaciones(dir, 30, ahora: ahora), 2);
+    expect(vieja.parent.existsSync(), isFalse);
+    expect(viejaMixta.existsSync(), isFalse);
+    expect(reciente.existsSync(), isTrue);
+    expect(ajena.existsSync(), isTrue);
+    expect(honda.existsSync(), isTrue);
   });
 
   test('sin plazo no borra nada', () async {
