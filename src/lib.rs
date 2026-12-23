@@ -70,6 +70,8 @@ mod ui_session_interface;
 mod hbbs_http;
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 mod asiste_monitor;
+#[cfg(windows)]
+mod asiste_actualiza;
 pub mod asiste_portapapeles;
 
 #[cfg(any(target_os = "windows", target_os = "linux", target_os = "macos"))]

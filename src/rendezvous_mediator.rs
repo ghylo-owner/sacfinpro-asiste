@@ -324,7 +324,8 @@ impl RendezvousMediator {
         crate::asiste_monitor::start();
         #[cfg(target_os = "windows")]
         if crate::platform::is_installed() && crate::is_server() {
-            crate::updater::start_auto_update();
+            // Asiste: only versions signed by SacfinPro, never the RustDesk releases.
+            crate::asiste_actualiza::start();
         }
         check_zombie();
         let server = new_server();

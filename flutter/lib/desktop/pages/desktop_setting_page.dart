@@ -619,7 +619,7 @@ class _GeneralState extends State<_General> {
         _OptionCheckBox(
           context,
           'Auto update',
-          kOptionAllowAutoUpdate,
+          isWindows ? kOptionAsisteAutoUpdate : kOptionAllowAutoUpdate,
           isServer: true,
         ),
       if (isWindows && !outgoingOnly)
@@ -2682,14 +2682,14 @@ class _AboutState extends State<_About> {
                   ).marginSymmetric(vertical: 4.0)),
               InkWell(
                   onTap: () {
-                    launchUrlString('https://rustdesk.com');
+                    launchUrlString('https://github.com/ghylo-owner/sacfinpro-asiste');
                   },
                   child: Text(
                     translate('Website'),
                     style: linkStyle,
                   ).marginSymmetric(vertical: 4.0)),
               Container(
-                decoration: const BoxDecoration(color: Color(0xFF2c8cff)),
+                decoration: const BoxDecoration(color: Color(0xFF005FA4)),
                 padding:
                     const EdgeInsets.symmetric(vertical: 24, horizontal: 8),
                 child: SelectionArea(
@@ -2700,7 +2700,7 @@ class _AboutState extends State<_About> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Copyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license',
+                            'SacfinPro Asiste se basa en RustDesk.\nCopyright © ${DateTime.now().toString().substring(0, 4)} Purslane Tech Pte. Ltd.\n$license\nCódigo fuente: https://github.com/ghylo-owner/sacfinpro-asiste',
                             style: const TextStyle(color: Colors.white),
                           ),
                           Text(

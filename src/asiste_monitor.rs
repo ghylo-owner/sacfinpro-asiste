@@ -57,7 +57,7 @@ async fn run() {
 }
 
 /// Only HTTPS: the access password travels through it.
-fn api_base() -> Option<String> {
+pub(crate) fn api_base() -> Option<String> {
     let url = crate::common::get_api_server(
         Config::get_option("api-server"),
         Config::get_option("custom-rendezvous-server"),
@@ -66,7 +66,7 @@ fn api_base() -> Option<String> {
         .then(|| url.trim_end_matches('/').to_owned())
 }
 
-async fn post(base: &str, route: &str, mut body: Value) -> Option<Value> {
+pub(crate) async fn post(base: &str, route: &str, mut body: Value) -> Option<Value> {
     body["id"] = json!(Config::get_id());
     body["uuid"] = json!(crate::encode64(hbb_common::get_uuid()));
     let url = format!("{base}/api/asiste/{route}");
