@@ -31,6 +31,8 @@ import '../../asiste/asiste_ajustes_vista.dart';
 import '../../asiste/asiste_sesion_vista.dart' show kAsisteOpcionFichaAuto;
 import '../../asiste/asiste_sin_atencion.dart';
 import '../../asiste/asiste_nombre_equipo.dart';
+import '../../asiste/asiste_grabaciones.dart';
+import '../../asiste/asiste_red.dart';
 
 const double _kTabWidth = 210;
 const double _kTabHeight = 42;
@@ -411,6 +413,7 @@ class _GeneralState extends State<_General> {
         if (isWindows && !bind.isOutgoingOnly())
           AsisteSinAtencion(modelo: gFFI.serverModel),
         if (isWindows && !bind.isOutgoingOnly()) const AsisteNombreEquipo(),
+        if (!isWeb) const AsisteTarjetaRed(),
         theme(),
         _Card(title: 'Language', children: [language()]),
         if (!isWeb) hwcodec(),
@@ -836,6 +839,7 @@ class _GeneralState extends State<_General> {
           _OptionCheckBox(context, 'Automatically record outgoing sessions',
               kOptionAllowAutoRecordOutgoing,
               isServer: false),
+        const AsistePlazoGrabaciones(),
         if (showRootDir && !bind.isOutgoingOnly())
           Row(
             children: [
@@ -1847,7 +1851,9 @@ class _NetworkState extends State<_Network> with AutomaticKeepAliveClientMixin {
         bind.mainGetBuildinOption(key: kOptionHideServerSetting) == 'Y';
     final hideProxy =
         isWeb || bind.mainGetBuildinOption(key: kOptionHideProxySetting) == 'Y';
+    // Asiste 1.7: la misma opción está en General › «Red restringida», con su explicación.
     final hideWebSocket = isWeb ||
+        isDesktop ||
         bind.mainGetBuildinOption(key: kOptionHideWebSocketSetting) == 'Y';
 
     if (hideServer && hideProxy && hideWebSocket) {

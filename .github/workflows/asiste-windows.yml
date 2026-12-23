@@ -49,6 +49,7 @@ jobs:
           grep -q 'mv ../../rustdesk/rustdesk.exe ../../rustdesk/SacfinProAsiste.exe' .github/workflows/asiste-windows.yml
           grep -q 'ia.ghylo.net/asiste' src/common.rs
           grep -q '0x0A5F_1C3E' libs/hbb_common/src/config.rs
+          test "$(grep -c 'wss://ia.ghylo.net/ws/' libs/hbb_common/src/websocket.rs)" = 1
 
   generate-bridge:
     needs: verificar

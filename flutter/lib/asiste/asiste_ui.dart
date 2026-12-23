@@ -14,9 +14,10 @@ import '../models/platform_model.dart';
 import '../models/state_model.dart';
 import '../models/server_model.dart';
 import 'asiste_portada.dart';
+import 'asiste_red.dart';
 
 // Debe coincidir con la versión de flutter/pubspec.yaml y Cargo.toml (y con la etiqueta asiste-*).
-const String kAsisteVersion = '1.6.6';
+const String kAsisteVersion = '1.7.0';
 const String kAsisteFuente = 'https://github.com/ghylo-owner/sacfinpro-asiste';
 const String kAsisteAyudaPorDefecto =
     'https://sacfin-dashboard.vercel.app/soporte';
@@ -95,7 +96,7 @@ class _AsisteEstadoState extends State<AsisteEstado> {
           : (listo
               ? 'Conectado'
               : (s == SvcStatus.connecting ? 'Conectando…' : 'Sin conexión'));
-      return InkWell(
+      final marca = InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: detenido ? () => start_service(true) : null,
         child: Container(
@@ -119,6 +120,10 @@ class _AsisteEstadoState extends State<AsisteEstado> {
             ],
           ),
         ),
+      );
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [marca, AsisteAvisoRed(detenido: _detenido)],
       );
     });
   }

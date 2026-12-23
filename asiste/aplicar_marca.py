@@ -18,6 +18,7 @@ SERVIDOR = "179.236.225.18"       # servidor propio (hbbs/hbbr) en el VPS
 LLAVE = "lWJX7LpPqUsczyyhvRa7sqrdWMR+yRDHZkNzldA73rk="
 FUENTE = "https://github.com/ghylo-owner/sacfinpro-asiste"
 AZUL = "005FA4"
+DOMINIO = "ia.ghylo.net"           # mismo VPS; Caddy lleva /ws/id y /ws/relay a hbbs y hbbr
 API = "https://ia.ghylo.net/asiste"   # historial de conexiones (soporte_ia/asiste/api)
 
 TEXTOS = [
@@ -79,6 +80,17 @@ TEXTOS = [
     ("flutter/lib/desktop/pages/connection_page.dart",
      "            if (!isIncomingOnly) setupServerWidget(),\n",
      "            // SacfinPro Asiste: sin aviso de servidor propio\n"),
+    # 1.7.0: red restringida. El servidor va por IP y RustDesk usaría ws://IP:21118 (cerrado y sin cifrar);
+    # así todo sale por wss en el 443. Otros servidores siguen igual.
+    ("libs/hbb_common/src/websocket.rs",
+     "    };\n\n    let (address, is_domain) = if crate::is_ip_str(endpoint) {",
+     f'''    }};
+
+    if endpoint_host == "{SERVIDOR}" {{
+        return format!("wss://{DOMINIO}/ws/{{}}", if relay {{ "relay" }} else {{ "id" }});
+    }}
+
+    let (address, is_domain) = if crate::is_ip_str(endpoint) {{'''),
 ]
 
 ARCHIVOS = [

@@ -11,11 +11,15 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:dash_chat_2/dash_chat_2.dart';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get/get.dart';
 
+import '../common.dart';
+import '../common/shared_state.dart';
 import '../consts.dart';
+import '../models/chat_model.dart';
 import '../models/model.dart';
 import '../models/platform_model.dart';
 import '../utils/multi_window_manager.dart';
@@ -276,8 +280,16 @@ Future<Map<String, dynamic>> _ordenEnSesion(
   }
 
   if (!ffi.ffiModel.keyboard &&
-      const ['clic', 'arrastrar', 'escribir', 'tecla', 'rueda', 'mover']
-          .contains(orden['accion'])) {
+      const [
+        'clic',
+        'arrastrar',
+        'escribir',
+        'tecla',
+        'rueda',
+        'mover',
+        'bloquear_entrada',
+        'enviar_archivos'
+      ].contains(orden['accion'])) {
     return {
       'ok': false,
       'error': 'El cliente no dio permiso de teclado y mouse en esta sesión.'
@@ -304,6 +316,15 @@ Future<Map<String, dynamic>> _ordenEnSesion(
             }
         ],
         'aviso': asisteUltimoAviso[s.toString()] ?? '',
+        'permisos': ffi.ffiModel.permissions,
+        'directa': ffi.ffiModel.direct,
+        'grabando': ffi.recordingModel.start,
+        'calidad': {
+          'velocidad': ffi.qualityMonitorModel.data.speed,
+          'cuadros_por_segundo': ffi.qualityMonitorModel.data.fps,
+          'demora_ms': ffi.qualityMonitorModel.data.delay,
+          'codec': ffi.qualityMonitorModel.data.codecFormat,
+        },
       };
     case 'captura':
       final p = pantallaPedida();
@@ -379,6 +400,102 @@ Future<Map<String, dynamic>> _ordenEnSesion(
     case 'ctrl_alt_supr':
       bind.sessionCtrlAltDel(sessionId: s);
       return {'ok': true};
+    case 'cambiar_pantalla':
+      final p = _entero(orden['pantalla'], -1);
+      if (p < 0 || p >= pantallas.length) {
+        return {'ok': false, 'error': 'pantalla fuera de rango'};
+      }
+      await openMonitorInTheSameTab(p, ffi, pi);
+      return {'ok': true, 'pantalla': p};
+    case 'chat':
+      final texto = '${orden['texto'] ?? ''}'.trim();
+      if (texto.isEmpty) return {'ok': false, 'error': 'falta texto'};
+      await bind.sessionSendChat(sessionId: s, text: texto);
+      ffi.chatModel.insertMessage(
+          MessageKey(ffi.id, ChatModel.clientModeID),
+          ChatMessage(
+              user: ffi.chatModel.me, text: texto, createdAt: DateTime.now()));
+      return {'ok': true};
+    case 'leer_chat':
+      final cuerpo =
+          ffi.chatModel.messages[MessageKey(ffi.id, ChatModel.clientModeID)];
+      final yo = ffi.chatModel.me.id;
+      return {
+        'ok': true,
+        'mensajes': [
+          for (final m in (cuerpo?.chatMessages ?? const <ChatMessage>[])
+              .take(50)
+              .toList()
+              .reversed)
+            {
+              'de': m.user.id == yo ? 'tecnico' : 'cliente',
+              'hora': m.createdAt.toIso8601String(),
+              'texto': m.text
+            }
+        ],
+      };
+    case 'grabar':
+      if (ffi.ffiModel.permissions['recording'] == false) {
+        return {'ok': false, 'error': 'El cliente no permite grabar.'};
+      }
+      if (ffi.recordingModel.start != _verdad(orden['activar'])) {
+        await ffi.recordingModel.toggle();
+      }
+      return {'ok': true};
+    case 'bloquear_entrada':
+      if (pi.platform != kPeerPlatformWindows ||
+          ffi.ffiModel.permissions['block_input'] == false) {
+        return {
+          'ok': false,
+          'error': 'El cliente no permite bloquear su teclado y mouse.'
+        };
+      }
+      final bloquear = _verdad(orden['activar']);
+      await bind.sessionToggleOption(
+          sessionId: s, value: '${bloquear ? '' : 'un'}block-input');
+      BlockInputState.find(ffi.id).value = bloquear;
+      return {'ok': true};
+    case 'reiniciar':
+      if (!_verdad(orden['confirmado'])) {
+        return {'ok': false, 'error': 'Falta la confirmación del técnico.'};
+      }
+      if (ffi.ffiModel.permissions['restart'] == false) {
+        return {'ok': false, 'error': 'El cliente no permite reiniciar.'};
+      }
+      bind.sessionRestartRemoteDevice(sessionId: s);
+      return {'ok': true};
+    case 'enviar_archivos':
+      final rutas = [
+        for (final r in (orden['rutas'] as List? ?? const [])) '$r'
+      ];
+      if (rutas.isEmpty) return {'ok': false, 'error': 'faltan rutas'};
+      for (final r in rutas) {
+        if (FileSystemEntity.typeSync(r) == FileSystemEntityType.notFound) {
+          return {'ok': false, 'error': 'No existe en este equipo: $r'};
+        }
+      }
+      if (ffi.ffiModel.permissions['file'] == false) {
+        return {'ok': false, 'error': 'El cliente no permite archivos.'};
+      }
+      if (!bind.mainAsistePonerArchivos(rutas: rutas)) {
+        return {'ok': false, 'error': 'No se pudo usar el portapapeles.'};
+      }
+      // El equipo remoto debe recibir la lista antes del Ctrl+V.
+      await Future.delayed(const Duration(milliseconds: 800));
+      await moverA(_entero(orden['x']), _entero(orden['y']));
+      await raton({'type': 'down', 'buttons': 'left'});
+      await raton({'type': 'up', 'buttons': 'left'});
+      await Future.delayed(const Duration(milliseconds: 150));
+      bind.sessionInputKey(
+          sessionId: s,
+          name: 'VK_V',
+          down: false,
+          press: true,
+          alt: false,
+          ctrl: true,
+          shift: false,
+          command: false);
+      return {'ok': true, 'enviados': rutas.length};
     case 'desconectar':
       cerrar();
       return {'ok': true};
