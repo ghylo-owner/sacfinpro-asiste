@@ -3,6 +3,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'asiste_orbe.dart';
+
 const Color _azul = Color(0xFF005FA4);
 const Color _verde = Color(0xFF3F9A2C);
 const Color _rojo = Color(0xFFDC3545);
@@ -192,18 +194,11 @@ class AsisteCabeceraSesion extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final inicial =
-        nombre.trim().isEmpty ? '?' : nombre.trim()[0].toUpperCase();
     return Container(
       margin: const EdgeInsets.fromLTRB(4, 8, 4, 6),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(14),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF004A80), _azul, Color(0xFF2F8A3A)],
-          stops: [0, 0.55, 1],
-        ),
+        color: _azul,
         boxShadow: const [
           BoxShadow(
               color: Color(0x22004A80), blurRadius: 10, offset: Offset(0, 4)),
@@ -223,9 +218,16 @@ class AsisteCabeceraSesion extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white70, width: 2),
               ),
-              child: Text(inicial,
-                  style: const TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w800, color: _azul)),
+              child: ClipOval(
+                child: Image.asset('assets/isotipo.png',
+                    width: 40,
+                    height: 40,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, __, ___) => const Icon(
+                        Icons.support_agent_rounded,
+                        color: _azul,
+                        size: 28)),
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -254,18 +256,11 @@ class AsisteCabeceraSesion extends StatelessWidget {
             if (iconoAccion != null)
               Tooltip(
                 message: textoAccion ?? '',
-                child: Material(
-                  color: Colors.white.withOpacity(0.18),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: alAccion,
-                    child: Padding(
-                      padding: const EdgeInsets.all(8),
-                      child: Icon(iconoAccion, size: 20, color: Colors.white),
-                    ),
-                  ),
-                ),
+                child: AsisteOrbe(
+                    icono: iconoAccion!,
+                    color: AsisteColores.verde,
+                    lado: 38,
+                    alPulsar: alAccion),
               ),
           ]),
           if (detalle != null && detalle!.isNotEmpty)
@@ -325,6 +320,7 @@ class AsisteCabeceraSesion extends StatelessWidget {
 /// Un permiso de la sesión.
 class AsistePermiso {
   final IconData icono;
+  final Color color;
   final String texto;
   final String ayuda;
   final bool activo;
@@ -332,6 +328,7 @@ class AsistePermiso {
 
   const AsistePermiso(
       {required this.icono,
+      this.color = AsisteColores.azul,
       required this.texto,
       this.ayuda = '',
       required this.activo,
@@ -378,7 +375,6 @@ class AsisteListaPermisos extends StatelessWidget {
   }
 
   Widget _fila(AsistePermiso p) {
-    final color = p.activo ? _azul : const Color(0xFF94A3B8);
     final fila = InkWell(
       onTap: puedeCambiar && p.alCambiar != null
           ? () => p.alCambiar!(!p.activo)
@@ -386,15 +382,9 @@ class AsisteListaPermisos extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 3, 10, 3),
         child: Row(children: [
-          Container(
-            width: 28,
-            height: 28,
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.12),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(p.icono, size: 17, color: color),
-          ),
+          AsisteOrbe(
+              icono: p.icono,
+              color: p.activo ? p.color : AsisteColores.apagado),
           const SizedBox(width: 10),
           Expanded(
             child: Text(p.texto,

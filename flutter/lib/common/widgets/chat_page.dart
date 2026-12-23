@@ -94,6 +94,10 @@ class ChatPage extends StatelessWidget implements PageShape {
                                 (e) => e.id == chatModel.currentKey.connId)
                             ?.disconnected ==
                         true;
+            // El técnico conversa siempre con clientModeID; en el equipo del cliente es otra conexión.
+            final soySoporte =
+                chatModel.currentKey.connId == ChatModel.clientModeID;
+            bool propio(ChatMessage m) => m.user.id == chatModel.me.id;
             final sinMensajes = (chatModel
                         .messages[chatModel.currentKey]?.chatMessages ??
                     [])
@@ -132,7 +136,7 @@ class ChatPage extends StatelessWidget implements PageShape {
                     messageOptions: MessageOptions(
                       showOtherUsersAvatar: false,
                       showOtherUsersName: false,
-                      textColor: Colors.white,
+                      textColor: const Color(0xFF1E293B),
                       maxWidth: constraints.maxWidth * 0.7,
                       messagePadding:
                           const EdgeInsets.fromLTRB(13, 9, 13, 7),
@@ -140,10 +144,12 @@ class ChatPage extends StatelessWidget implements PageShape {
                           AsisteTextoMensaje(
                               texto: message.text,
                               hora: message.createdAt,
-                              propio: message.user.id.isBlank!),
+                              propio: propio(message)),
                       messageDecorationBuilder:
                           (message, previousMessage, nextMessage) =>
-                              asisteBurbuja(message.user.id.isBlank!),
+                              asisteBurbuja(
+                                  soporte: propio(message) == soySoporte,
+                                  propio: propio(message)),
                     ),
                   ).workaroundFreezeLinuxMint();
                   return SelectionArea(child: chat);

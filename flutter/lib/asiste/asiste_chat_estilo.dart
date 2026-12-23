@@ -1,46 +1,33 @@
-// SacfinPro Asiste 1.6: chat colorido (fondo, burbujas, entrada, botón de enviar y cabecera).
+// SacfinPro Asiste: chat (fondo, burbujas, entrada, botón de enviar y cabecera).
+// 1.7.1: colores lisos; burbuja azul pastel para soporte y verde pastel para el cliente.
 // Solo dibuja: chat_page.dart y overlay.dart lo llaman con ganchos de una línea.
 // Código propio sobre RustDesk 1.5.4, misma licencia AGPL-3.0.
 
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import 'asiste_orbe.dart';
+
 const Color _azul = Color(0xFF005FA4);
-const Color _azulClaro = Color(0xFF2E8BE6);
-const Color _verde = Color(0xFF3F9A2C);
-const Color _verdeClaro = Color(0xFF6CC04A);
-const Color _naranja = Color(0xFFF97316);
 const Color _ambar = Color(0xFFF59E0B);
-const Color _morado = Color(0xFF7C3AED);
 
-/// Fondo del área de mensajes: degradado suave cielo → lila → menta.
-BoxDecoration asisteChatFondo() => const BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [Color(0xFFE6F2FF), Color(0xFFF1EBFF), Color(0xFFE7F7EA)],
-      ),
-    );
+/// Fondo liso del área de mensajes.
+BoxDecoration asisteChatFondo() =>
+    const BoxDecoration(color: Color(0xFFF7FAFD));
 
-/// Burbuja de mensaje: azul para lo que escribo yo, verde para la otra parte.
-BoxDecoration asisteBurbuja(bool propio) => BoxDecoration(
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: propio ? [_azul, _azulClaro] : [_verde, _verdeClaro],
-      ),
+/// Burbuja: el color depende de quién escribe ([soporte] o cliente) y es el mismo
+/// en los dos equipos; [propio] solo decide hacia qué lado va la punta.
+BoxDecoration asisteBurbuja({required bool soporte, required bool propio}) =>
+    BoxDecoration(
+      color: soporte ? const Color(0xFFD6E8F8) : const Color(0xFFDDF1D6),
+      border: Border.all(
+          color: soporte ? const Color(0xFFB3D2EE) : const Color(0xFFB9DDAD)),
       borderRadius: BorderRadius.only(
         topLeft: const Radius.circular(16),
         topRight: const Radius.circular(16),
         bottomLeft: Radius.circular(propio ? 16 : 4),
         bottomRight: Radius.circular(propio ? 4 : 16),
       ),
-      boxShadow: [
-        BoxShadow(
-            color: (propio ? _azul : _verde).withOpacity(.28),
-            blurRadius: 8,
-            offset: const Offset(0, 3)),
-      ],
     );
 
 /// Caja donde se escribe el mensaje.
@@ -60,7 +47,7 @@ InputDecoration asisteChatEntrada(String pista) => InputDecoration(
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(22),
-        borderSide: const BorderSide(color: _naranja, width: 2),
+        borderSide: const BorderSide(color: _azul, width: 1.5),
       ),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(22),
@@ -74,43 +61,20 @@ BoxDecoration asisteChatBarraEntrada() => BoxDecoration(
       border: const Border(top: BorderSide(color: Color(0xFFDCE7F5))),
     );
 
-/// Botón redondo de enviar, naranja como el distintivo de soporte.
+/// Botón redondo de enviar.
 class AsisteBotonEnviar extends StatelessWidget {
   final VoidCallback alEnviar;
   const AsisteBotonEnviar({Key? key, required this.alEnviar}) : super(key: key);
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 8),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: alEnviar,
-          child: Ink(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [_ambar, _naranja],
-              ),
-              boxShadow: [
-                BoxShadow(
-                    color: _naranja.withOpacity(.35),
-                    blurRadius: 8,
-                    offset: const Offset(0, 3)),
-              ],
-            ),
-            child: const Icon(Icons.send_rounded, color: Colors.white, size: 20),
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(left: 8),
+        child: AsisteOrbe(
+            icono: Icons.send_outlined,
+            color: AsisteColores.verde,
+            lado: 40,
+            alPulsar: alEnviar),
+      );
 }
 
 /// Texto y hora dentro de la burbuja.
@@ -130,14 +94,14 @@ class AsisteTextoMensaje extends StatelessWidget {
       children: [
         Text(texto,
             style: const TextStyle(
-                color: Colors.white, fontSize: 14, height: 1.3)),
+                color: Color(0xFF1E293B), fontSize: 14, height: 1.3)),
         const SizedBox(height: 3),
         Row(mainAxisSize: MainAxisSize.min, children: [
           Text('${hora.hour}:${hora.minute.toString().padLeft(2, '0')}',
-              style: const TextStyle(color: Color(0xDDFFFFFF), fontSize: 9.5)),
+              style: const TextStyle(color: Color(0xFF64748B), fontSize: 9.5)),
           if (propio) ...[
             const SizedBox(width: 3),
-            const Icon(Icons.done_all, size: 12, color: Color(0xDDFFFFFF)),
+            const Icon(Icons.done_all, size: 12, color: Color(0xFF64748B)),
           ],
         ]),
       ],
@@ -156,20 +120,10 @@ class AsisteChatVacio extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 0, 24, 70),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [_azulClaro, _morado],
-                ),
-              ),
-              child: const Icon(Icons.forum_rounded,
-                  color: Colors.white, size: 32),
-            ),
+            const AsisteOrbe(
+                icono: Icons.forum_outlined,
+                color: AsisteColores.azul,
+                lado: 64),
             const SizedBox(height: 12),
             const Text('Escriba aquí su mensaje',
                 textAlign: TextAlign.center,
@@ -189,7 +143,7 @@ class AsisteChatVacio extends StatelessWidget {
   }
 }
 
-/// Cabecera de colores del chat. Con [alCerrar] muestra la X; con [enfocado]
+/// Cabecera azul lisa del chat. Con [alCerrar] muestra la X; con [enfocado]
 /// se atenúa cuando la ventana flotante no tiene el foco.
 class AsisteChatCabecera extends StatelessWidget {
   final String titulo;
@@ -202,23 +156,12 @@ class AsisteChatCabecera extends StatelessWidget {
   Widget _contenido(double opacidad) => Container(
         height: 40,
         padding: const EdgeInsets.only(left: 12, right: 4),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [
-            _azul.withOpacity(opacidad),
-            _morado.withOpacity(opacidad),
-            _verde.withOpacity(opacidad),
-          ]),
-        ),
+        color: _azul.withOpacity(opacidad),
         child: Row(children: [
-          Container(
-            width: 26,
-            height: 26,
-            decoration: BoxDecoration(
-                color: Colors.white.withOpacity(.22),
-                shape: BoxShape.circle),
-            child: const Icon(Icons.chat_bubble_rounded,
-                size: 15, color: Colors.white),
-          ),
+          const AsisteOrbe(
+              icono: Icons.chat_bubble_outline_rounded,
+              color: AsisteColores.verde,
+              lado: 26),
           const SizedBox(width: 8),
           Expanded(
             child: Text(titulo,

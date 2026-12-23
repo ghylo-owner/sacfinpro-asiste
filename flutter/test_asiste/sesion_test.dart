@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_hbb/asiste/asiste_orbe.dart';
 import 'package:flutter_hbb/asiste/asiste_sesion_vista.dart';
 
 Future<void> _fuente(String familia, List<String> archivos) async {
@@ -73,49 +74,57 @@ Widget _ventana({bool aprobando = false}) => Container(
           estado: aprobando ? 'Quiere conectarse a su equipo' : 'Conectado',
           tiempo: aprobando ? null : const Text('00:04:26'),
           cuentaRegresiva: aprobando ? const Text('48 s') : null,
-          iconoAccion: aprobando ? null : Icons.chat_bubble_rounded,
+          iconoAccion: aprobando ? null : Icons.chat_bubble_outline_rounded,
         ),
         Expanded(
           child: Align(
             alignment: Alignment.topCenter,
             child: AsisteListaPermisos(permisos: [
               AsistePermiso(
-                  icono: Icons.mouse_rounded,
+                  icono: Icons.mouse_outlined,
+                  color: AsisteColores.azul,
                   texto: 'Usar mi teclado y mouse',
                   activo: true,
                   alCambiar: (_) {}),
               AsistePermiso(
-                  icono: Icons.content_paste_rounded,
+                  icono: Icons.content_paste_outlined,
+                  color: AsisteColores.verde,
                   texto: 'Copiar y pegar texto',
                   activo: true,
                   alCambiar: (_) {}),
               AsistePermiso(
-                  icono: Icons.upload_file_rounded,
+                  icono: Icons.upload_file_outlined,
+                  color: AsisteColores.morado,
                   texto: 'Copiar archivos',
                   activo: true,
                   alCambiar: (_) {}),
               AsistePermiso(
-                  icono: Icons.volume_up_rounded,
+                  icono: Icons.volume_up_outlined,
+                  color: AsisteColores.celeste,
                   texto: 'Escuchar mi sonido',
                   activo: false,
                   alCambiar: (_) {}),
               AsistePermiso(
-                  icono: Icons.restart_alt_rounded,
+                  icono: Icons.restart_alt_outlined,
+                  color: AsisteColores.naranja,
                   texto: 'Reiniciar el equipo',
                   activo: true,
                   alCambiar: (_) {}),
               AsistePermiso(
-                  icono: Icons.videocam_rounded,
+                  icono: Icons.videocam_outlined,
+                  color: AsisteColores.rojo,
                   texto: 'Grabar la sesión',
                   activo: true,
                   alCambiar: (_) {}),
               AsistePermiso(
-                  icono: Icons.block_rounded,
+                  icono: Icons.block_outlined,
+                  color: AsisteColores.rosa,
                   texto: 'Bloquear mi teclado y mouse',
                   activo: false,
                   alCambiar: (_) {}),
               AsistePermiso(
-                  icono: Icons.visibility_off_rounded,
+                  icono: Icons.visibility_off_outlined,
+                  color: AsisteColores.petroleo,
                   texto: 'Ocultar mi pantalla',
                   activo: false,
                   alCambiar: (_) {}),

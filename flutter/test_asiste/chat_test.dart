@@ -56,7 +56,7 @@ Widget _chat(List<ChatMessage> mensajes) => MaterialApp(
                     messageOptions: MessageOptions(
                       showOtherUsersAvatar: false,
                       showOtherUsersName: false,
-                      textColor: Colors.white,
+                      textColor: const Color(0xFF1E293B),
                       maxWidth: c.maxWidth * 0.7,
                       messagePadding: const EdgeInsets.fromLTRB(13, 9, 13, 7),
                       messageTextBuilder: (m, _, __) => AsisteTextoMensaje(
@@ -64,7 +64,9 @@ Widget _chat(List<ChatMessage> mensajes) => MaterialApp(
                           hora: m.createdAt,
                           propio: m.user.id.isEmpty),
                       messageDecorationBuilder: (m, _, __) =>
-                          asisteBurbuja(m.user.id.isEmpty),
+                          asisteBurbuja(
+                              soporte: m.user.id.isNotEmpty,
+                              propio: m.user.id.isEmpty),
                     ),
                   ),
                 ),

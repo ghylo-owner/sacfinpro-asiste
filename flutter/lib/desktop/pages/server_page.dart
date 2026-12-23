@@ -24,6 +24,7 @@ import '../../models/server_model.dart';
 import '../../asiste/asiste_ui.dart';
 import '../../asiste/asiste_portada_vista.dart';
 import '../../asiste/asiste_sesion_vista.dart';
+import '../../asiste/asiste_orbe.dart';
 
 /// Set only by this window's own close control, and only once the user has confirmed. Any other
 /// way the window can go - a session logout closing every window, the window manager, a native
@@ -511,8 +512,8 @@ class _CmHeaderState extends State<_CmHeader>
           : null,
       iconoAccion: conAccion
           ? (client.type_() == ClientType.file
-              ? Icons.folder_open_rounded
-              : Icons.chat_bubble_rounded)
+              ? Icons.folder_open_outlined
+              : Icons.chat_bubble_outline_rounded)
           : null,
       textoAccion: client.type_() == ClientType.file
           ? 'Ver archivos copiados'
@@ -573,10 +574,11 @@ class _PrivilegeBoard extends StatefulWidget {
 class _PrivilegeBoardState extends State<_PrivilegeBoard> {
   late final client = widget.client;
 
-  AsistePermiso _permiso(String nombre, IconData icono, String texto,
-      String ayuda, bool activo, void Function(bool) guardar) {
+  AsistePermiso _permiso(String nombre, IconData icono, Color color,
+      String texto, String ayuda, bool activo, void Function(bool) guardar) {
     return AsistePermiso(
       icono: icono,
+      color: color,
       texto: texto,
       ayuda: ayuda,
       activo: activo,
@@ -594,14 +596,16 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
             'N';
     final audio = _permiso(
         'audio',
-        Icons.volume_up_rounded,
+        Icons.volume_up_outlined,
+        AsisteColores.celeste,
         'Escuchar mi sonido',
         'El técnico oye el sonido de este equipo',
         client.audio,
         (v) => client.audio = v);
     final grabar = _permiso(
         'recording',
-        Icons.videocam_rounded,
+        Icons.videocam_outlined,
+        AsisteColores.rojo,
         'Grabar la sesión',
         'El técnico puede grabar lo que hace',
         client.recording,
@@ -611,21 +615,24 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
         : [
             _permiso(
                 'keyboard',
-                Icons.mouse_rounded,
+                Icons.mouse_outlined,
+        AsisteColores.azul,
                 'Usar mi teclado y mouse',
                 'Sin esto el técnico solo mira',
                 client.keyboard,
                 (v) => client.keyboard = v),
             _permiso(
                 'clipboard',
-                Icons.content_paste_rounded,
+                Icons.content_paste_outlined,
+        AsisteColores.verde,
                 'Copiar y pegar texto',
                 'Portapapeles compartido',
                 client.clipboard,
                 (v) => client.clipboard = v),
             _permiso(
                 'file',
-                Icons.upload_file_rounded,
+                Icons.upload_file_outlined,
+        AsisteColores.morado,
                 'Copiar archivos',
                 'Pasar archivos entre los dos equipos',
                 client.file,
@@ -633,7 +640,8 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
             audio,
             _permiso(
                 'restart',
-                Icons.restart_alt_rounded,
+                Icons.restart_alt_outlined,
+        AsisteColores.naranja,
                 'Reiniciar el equipo',
                 'El técnico puede reiniciar y volver a entrar',
                 client.restart,
@@ -642,7 +650,8 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
             if (isWindows)
               _permiso(
                   'block_input',
-                  Icons.block_rounded,
+                  Icons.block_outlined,
+        AsisteColores.rosa,
                   'Bloquear mi teclado y mouse',
                   'Usted no podrá mover el mouse mientras el técnico trabaja',
                   client.blockInput,
@@ -650,7 +659,8 @@ class _PrivilegeBoardState extends State<_PrivilegeBoard> {
             if (bind.mainSupportedPrivacyModeImpls() != '[]')
               _permiso(
                   'privacy_mode',
-                  Icons.visibility_off_rounded,
+                  Icons.visibility_off_outlined,
+        AsisteColores.petroleo,
                   'Ocultar mi pantalla',
                   'La pantalla de este equipo se ve en negro',
                   client.privacyMode,
